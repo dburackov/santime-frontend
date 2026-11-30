@@ -179,12 +179,15 @@ export function OrderDetails({ orderId, onClose }: { orderId: number; onClose?: 
                         </div>
                       </td>
                       <td><CopyValue value={item.sku} title="Скопировать артикул" /></td>
-                      <td>
-                        <Price value={item.price} size="sm" />
+                      <td className="order-detail__item-price">
+                        <Price value={item.salePrice ?? item.price} oldValue={item.price}
+                          highlightDiscount={false} size="sm" />
                       </td>
                       <td className="order-detail__quantity mono-num">{item.quantity}</td>
                       <td>
-                        <Price value={item.price * item.quantity} size="sm" />
+                        <Price value={item.lineTotal ?? item.price * item.quantity}
+                          oldValue={(item.discountAmount ?? 0) > 0 ? item.price * item.quantity : null}
+                          highlightDiscount={false} size="sm" />
                       </td>
                     </tr>
                   ))}

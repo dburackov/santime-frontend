@@ -15,7 +15,7 @@ import {
   listBrands,
   listProductGroups,
 } from '@/api/admin';
-import type { DiscountType, PromoCodeRequest, PromoCodeResponse } from '@/api/types';
+import type { PromoCodeRequest, PromoCodeResponse } from '@/api/types';
 import { PUBLIC_PROMO_CODES_QUERY_KEY } from '@/queries/promoQueryKeys';
 import { useAdminResource } from '@/admin/useAdminResource';
 import { Modal } from '@/admin/components/Modal';
@@ -24,7 +24,6 @@ import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Price } from '@/components/ui/Price';
 import { CurrencySymbol } from '@/components/ui/CurrencySymbol';
-import { Select } from '@/components/ui/Select';
 import { SearchableSelect } from '@/components/ui/SearchableSelect';
 import { fieldError, formError } from '@/admin/formErrors';
 import { PlusIcon, EditIcon, TrashIcon } from '@/components/ui/icons';
@@ -38,7 +37,6 @@ const PRODUCTS_PAGE_SIZE = 200;
 interface FormState {
   code: string;
   description: string;
-  discountType: DiscountType;
   discountValue: string;
   minOrderAmount: string;
   validFrom: string;
@@ -53,7 +51,6 @@ interface FormState {
 const EMPTY_FORM: FormState = {
   code: '',
   description: '',
-  discountType: 'PERCENT',
   discountValue: '',
   minOrderAmount: '',
   validFrom: '',
@@ -153,7 +150,6 @@ export function PromoCodesPage() {
     setForm({
       code: promo.code,
       description: promo.description ?? '',
-      discountType: promo.discountType,
       discountValue: String(promo.discountValue),
       minOrderAmount: promo.minOrderAmount === null ? '' : String(promo.minOrderAmount),
       validFrom: toInputValue(promo.validFrom),
@@ -171,10 +167,8 @@ export function PromoCodesPage() {
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
 
-    // Обе проверки на бэкенде живут только в CHECK-ограничениях БД, и нарушение
-    // прилетело бы невнятным 409 про целостность данных — ловим до запроса.
     const discountValue = Number(form.discountValue);
-    if (form.discountType === 'PERCENT' && discountValue > 100) {
+    if (discountValue > 100) {
       setClientError('Процентная скидка не может быть больше 100%.');
       return;
     }
@@ -187,7 +181,6 @@ export function PromoCodesPage() {
     const body: PromoCodeRequest = {
       code: form.code.trim(),
       description: form.description || null,
-      discountType: form.discountType,
       discountValue,
       minOrderAmount: form.minOrderAmount ? Number(form.minOrderAmount) : null,
       // Строка из datetime-local уходит как есть: на бэкенде это LocalDateTime.
@@ -254,11 +247,7 @@ export function PromoCodesPage() {
                   <td className="mono-num">{promo.code}</td>
                   <td className="promo-codes__description">{promo.description ?? '—'}</td>
                   <td>
-                    {promo.discountType === 'PERCENT' ? (
-                      <span className="mono-num">{promo.discountValue}%</span>
-                    ) : (
-                      <Price value={promo.discountValue} size="sm" />
-                    )}
+                    <span className="mono-num">{promo.discountValue}%</span>
                   </td>
                   <td>
                     {promo.minOrderAmount === null ? '—' : <Price value={promo.minOrderAmount} size="sm" />}
@@ -292,7 +281,10 @@ export function PromoCodesPage() {
                       <button
                         type="button"
                         className="admin-table__icon-btn admin-table__icon-btn--danger"
-                        onClick={() => setDeleteTarget(promo)}
+                        onClick={() => {
+                          deleteMutation.reset();
+                          setDeleteTarget(promo);
+                        }}
                         aria-label="Удалить"
                       >
                         <TrashIcon width={16} height={16} />
@@ -358,40 +350,23 @@ export function PromoCodesPage() {
             )}
           </div>
 
-          <div className="admin-form-row">
-            <div className="admin-form-field">
-              <label htmlFor="promo-type">Тип скидки</label>
-              <Select
-                id="promo-type"
-                options={[
-                  { value: 'PERCENT', label: 'Процент от суммы' },
-                  { value: 'FIXED_AMOUNT', label: 'Фиксированная сумма' },
-                ]}
-                value={form.discountType}
-                onChange={(value) => setForm((f) => ({ ...f, discountType: value as DiscountType }))}
-                portal
-              />
-            </div>
-            <div className="admin-form-field">
-              <label htmlFor="promo-value">
-                Размер скидки, {form.discountType === 'PERCENT' ? '%' : <CurrencySymbol />}
-              </label>
-              <input
-                id="promo-value"
-                type="number"
-                onWheel={blurOnWheel}
-                step="0.01"
-                min="0.01"
-                max={form.discountType === 'PERCENT' ? 100 : undefined}
-                className="filter-text-input mono-num"
-                value={form.discountValue}
-                onChange={(e) => setForm((f) => ({ ...f, discountValue: e.target.value }))}
-                required
-              />
-              {fieldError(activeMutation.error, 'discountValue') && (
-                <span className="admin-form-error">{fieldError(activeMutation.error, 'discountValue')}</span>
-              )}
-            </div>
+          <div className="admin-form-field">
+            <label htmlFor="promo-value">Размер скидки, %</label>
+            <input
+              id="promo-value"
+              type="number"
+              onWheel={blurOnWheel}
+              step="0.01"
+              min="0.01"
+              max="100"
+              className="filter-text-input mono-num"
+              value={form.discountValue}
+              onChange={(e) => setForm((f) => ({ ...f, discountValue: e.target.value }))}
+              required
+            />
+            {fieldError(activeMutation.error, 'discountValue') && (
+              <span className="admin-form-error">{fieldError(activeMutation.error, 'discountValue')}</span>
+            )}
           </div>
 
           <div className="admin-form-field">
@@ -511,9 +486,13 @@ export function PromoCodesPage() {
       <ConfirmDialog
         open={deleteTarget !== null}
         title="Удалить промокод?"
-        description={`Промокод «${deleteTarget?.code}» перестанет работать. Уже оформленные заказы сохранят его в истории.`}
-        onCancel={() => setDeleteTarget(null)}
+        description="Удалить можно промокод, который ещё не использован в заказах."
+        onCancel={() => {
+          setDeleteTarget(null);
+          deleteMutation.reset();
+        }}
         isPending={deleteMutation.isPending}
+        error={formError(deleteMutation.error)}
         onConfirm={() => {
           if (!deleteTarget) return;
           deleteMutation.mutate(deleteTarget.id, { onSuccess: () => setDeleteTarget(null) });

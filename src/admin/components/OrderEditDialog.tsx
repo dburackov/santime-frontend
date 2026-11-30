@@ -97,7 +97,7 @@ export function OrderEditDialog({ order, embedded, hidden, onClose, onDelete }: 
     const value = Number(quantity);
     return Number.isInteger(value) && value >= 1 && value <= MAX_ORDER_ITEM_QUANTITY;
   });
-  const previewCode = promoChanged && validItems ? form.promoCode : null;
+  const previewCode = validItems && (promoChanged || composition) ? form.promoCode : null;
   const promoPreview = useQuery({
     queryKey: ['admin-order-promo-preview', order.id, order.itemsRevision, previewCode, composition],
     queryFn: previewCode ? () => previewOrderPromo(order.id, previewCode, composition) : skipToken,
@@ -106,7 +106,7 @@ export function OrderEditDialog({ order, embedded, hidden, onClose, onDelete }: 
     gcTime: 0,
   });
   const quote = promoPreview.isSuccess ? promoPreview.data : undefined;
-  const quoteRequired = Boolean(promoChanged && form.promoCode && (!quote || promoPreview.isFetching));
+  const quoteRequired = Boolean(previewCode && (!quote || promoPreview.isFetching));
   const totals = quote
     ? { subtotal: quote.subtotal, discount: quote.discountAmount, total: quote.totalPrice }
     : getDraftOrderTotals(form.items, promoChanged ? 0 : order.discountAmount);

@@ -219,6 +219,11 @@
 
 .order-card__item-sum {
   justify-self: end;
+  text-align: right;
+}
+
+.order-card__item-sum .price-group--stacked {
+  align-items: flex-end;
 }
 
 .order-card__totals {

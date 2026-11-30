@@ -481,6 +481,10 @@ export interface OrderItemResponse {
   productName: string;
   sku: string;
   price: number;
+  oldPrice: number | null;
+  salePrice: number;
+  discountAmount: number | null;
+  lineTotal: number;
   quantity: number;
   image?: ProductImageResponse | null;
 }
@@ -549,12 +553,9 @@ export interface OrderResponse {
 
 // ---- Промокоды ----
 
-export type DiscountType = 'PERCENT' | 'FIXED_AMOUNT';
-
 export interface PromoCodeRequest {
   code: string;
   description?: string | null;
-  discountType: DiscountType;
   discountValue: number;
   /** Сравнивается с subtotal всей корзины, а не с суммой подходящих позиций. */
   minOrderAmount?: number | null;
@@ -578,7 +579,6 @@ export interface PromoCodeResponse {
   id: number;
   code: string;
   description: string | null;
-  discountType: DiscountType;
   discountValue: number;
   minOrderAmount: number | null;
   validFrom: string | null;
@@ -604,6 +604,10 @@ export interface CartQuoteItemResponse {
   productVariantId: number;
   available: boolean;
   price: number | null;
+  oldPrice: number | null;
+  salePrice: number | null;
+  discountAmount: number;
+  lineTotal: number | null;
   stockQuantity: number;
 }
 

@@ -170,6 +170,7 @@
   .orders-page__workspace--board .orders-page__filters {
     max-height: 100%;
     overflow-y: auto;
+    scroll-padding-block: var(--space-1);
   }
 
   .orders-page__filters {
@@ -178,8 +179,10 @@
     gap: var(--space-3);
     align-self: start;
     min-width: 0;
-    padding-right: var(--space-4);
-    border-right: var(--border);
+    margin-inline-start: calc(-1 * var(--space-1));
+    padding-inline: var(--space-1) var(--space-4);
+    padding-block-end: var(--space-1);
+    border-inline-end: var(--border);
   }
 
   .orders-page__filters .btn {
@@ -219,6 +222,10 @@
   .orders-page__filter .filter-text-input {
     min-width: 0;
     font-weight: 400;
+  }
+
+  .orders-page__filter select.filter-text-input {
+    text-overflow: ellipsis;
   }
 
   .orders-page__archive-table {

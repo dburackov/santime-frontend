@@ -135,24 +135,33 @@ export function OrderConfirmationPage() {
         </header>
 
         <ul className="order-card__items">
-          {order.items.map((item) => (
-            <li key={item.id} className="order-card__item">
-              <ProductPhoto image={item.productVariantId == null ? null : images[item.productVariantId] ?? null} alt="" size="thumb" />
-              <span className="order-card__item-info">
-                <span className="order-card__item-name">{item.productName}</span>
-                <span className="order-card__item-unit">
-                  {item.quantity} шт.
-                  {item.quantity > 1 && (
-                    <>
-                      {' '}
-                      × {formatPrice(item.price)} <CurrencySymbol />
-                    </>
-                  )}
+          {order.items.map((item) => {
+            const onSale = item.oldPrice != null && item.oldPrice > item.price;
+            const hasPromoDiscount = (item.discountAmount ?? 0) > 0;
+            const oldTotal = onSale || hasPromoDiscount ? (item.oldPrice ?? item.price) * item.quantity : null;
+
+            return (
+              <li key={item.id} className="order-card__item">
+                <ProductPhoto image={item.productVariantId == null ? null : images[item.productVariantId] ?? null} alt="" size="thumb" />
+                <span className="order-card__item-info">
+                  <span className="order-card__item-name">{item.productName}</span>
+                  <span className="order-card__item-unit">
+                    {item.quantity} шт.
+                    {item.quantity > 1 && (
+                      <>
+                        {' '}
+                        × {formatPrice(item.salePrice ?? item.price)} <CurrencySymbol />
+                      </>
+                    )}
+                  </span>
                 </span>
-              </span>
-              <Price value={item.price * item.quantity} size="md" className="order-card__item-sum" />
-            </li>
-          ))}
+                <span className="order-card__item-sum">
+                  <Price value={item.lineTotal ?? item.price * item.quantity} oldValue={oldTotal}
+                    highlightDiscount={onSale} size="md" stacked />
+                </span>
+              </li>
+            );
+          })}
         </ul>
 
         <div className="order-card__totals">

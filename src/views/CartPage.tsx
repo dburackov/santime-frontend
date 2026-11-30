@@ -59,7 +59,7 @@ export function CartPage() {
   }
 
   const count = items.reduce((sum, item) => sum + item.quantity, 0);
-  const payable = quote.totalPrice;
+  const { isRecalculating, totalPrice: payable } = quote;
   const courierFree = isCourierFree(payable);
   const progress = Math.min(100, (payable / COURIER.freeFrom) * 100);
 
@@ -79,6 +79,9 @@ export function CartPage() {
             const blocked = blockedLabel !== undefined;
             const stock = line.stockQuantity;
             const atStockLimit = stock !== null && item.quantity >= stock;
+            const onSale = line.oldPrice != null && line.oldPrice > line.price;
+            const hasPromoDiscount = line.discountAmount > 0;
+            const oldTotal = onSale || hasPromoDiscount ? (line.oldPrice ?? line.price) * item.quantity : null;
             return (
               <li className={`cart-item${blocked ? ' cart-item--blocked' : ''}`} key={item.variantId}>
                 <Link href={`/product/${item.variantSlug}`} tabIndex={-1} aria-hidden="true">
@@ -89,9 +92,9 @@ export function CartPage() {
                   <Link href={`/product/${item.variantSlug}`} className="cart-item__name">
                     {item.productName}
                   </Link>
-                  {item.quantity > 1 && !blocked && (
+                  {item.quantity > 1 && !blocked && !isRecalculating && (
                     <span className="cart-item__unit">
-                      {formatPrice(line.price)} <CurrencySymbol /> за шт.
+                      {formatPrice(line.salePrice)} <CurrencySymbol /> за шт.
                     </span>
                   )}
                   {line.previousPrice !== null && !blocked && (
@@ -140,7 +143,11 @@ export function CartPage() {
                 {blocked ? (
                   <span className="cart-item__sum cart-item__status">{blockedLabel}</span>
                 ) : (
-                  <Price value={line.price * item.quantity} size="md" className="cart-item__sum" />
+                  <span className="cart-item__sum">
+                    {isRecalculating ? '—' : (
+                      <Price value={line.lineTotal} oldValue={oldTotal} highlightDiscount={onSale} size="md" stacked />
+                    )}
+                  </span>
                 )}
 
                 <button
@@ -156,21 +163,21 @@ export function CartPage() {
           })}
         </ul>
 
-        <aside className="cart-summary" aria-label="Ваш заказ">
+        <aside className="cart-summary" aria-label="Ваш заказ" data-recalculating={isRecalculating || undefined}>
           <h2 className="cart-summary__title">Ваш заказ</h2>
 
           <dl className="cart-summary__lines">
             <div className="cart-summary__line">
               <dt>Товары, {quote.count} шт.</dt>
               <dd>
-                {formatPrice(quote.subtotal)} <CurrencySymbol />
+                {isRecalculating ? '—' : <>{formatPrice(quote.subtotal)} <CurrencySymbol /></>}
               </dd>
             </div>
             {quote.promoApplied && (
               <div className="cart-summary__line cart-summary__line--discount">
                 <dt>Скидка по промокоду</dt>
                 <dd>
-                  −{formatPrice(quote.discountAmount)} <CurrencySymbol />
+                  {isRecalculating ? '—' : <>−{formatPrice(quote.discountAmount)} <CurrencySymbol /></>}
                 </dd>
               </div>
             )}
@@ -178,7 +185,11 @@ export function CartPage() {
 
           <div className="cart-summary__total">
             <span>Итого</span>
-            <Price value={payable} size="lg" className="cart-summary__total-price" />
+            {isRecalculating ? (
+              <span className="cart-summary__recalculating" role="status">Пересчитываем…</span>
+            ) : (
+              <Price value={payable} size="lg" className="cart-summary__total-price" />
+            )}
           </div>
 
           {courierFree ? (
@@ -213,6 +224,11 @@ export function CartPage() {
                 <ArrowRightIcon width={16} height={16} />
               </span>
             </>
+          ) : isRecalculating ? (
+            <span className="cart-page__cta cart-page__cta--disabled" aria-disabled="true">
+              Оформить заказ
+              <ArrowRightIcon width={16} height={16} />
+            </span>
           ) : (
             <Link href="/checkout" className="cart-page__cta">
               Оформить заказ

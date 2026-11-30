@@ -1,6 +1,6 @@
 'use client';
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { quoteCart } from '@/api/cart';
 import { CART_STALE_TIME } from '@/queries/staleTimes';
 import { useCart } from './useCart';
@@ -12,6 +12,10 @@ export type CartLineIssue = 'unavailable' | 'out-of-stock' | 'insufficient-stock
 
 export interface CartLineQuote {
   price: number;
+  oldPrice: number | null;
+  salePrice: number;
+  discountAmount: number;
+  lineTotal: number;
   /** Цена на момент добавления, если с тех пор она изменилась. */
   previousPrice: number | null;
   /** Остаток на складе; null, пока сервер не ответил. */
@@ -35,6 +39,7 @@ export interface CartQuote {
   promoPending: boolean;
   /** Сервер ответил хотя бы раз (или упал — тогда остаётся снапшот). */
   isReady: boolean;
+  isRecalculating: boolean;
 }
 
 /**
@@ -56,10 +61,13 @@ export function useCartQuote(): CartQuote {
     enabled: payloadItems.length > 0,
     staleTime: CART_STALE_TIME,
     refetchOnWindowFocus: true,
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, previousQuery) => (
+      previous && previousQuery?.queryKey[1] !== promoCode ? { ...previous, promo: null } : previous
+    ),
   });
 
   const result = query.data;
+  const current = query.isPlaceholderData ? undefined : result;
   const promoPending = Boolean(promoCode) && query.isFetching;
   const quoted = new Map(result?.items.map((line) => [line.productVariantId, line]));
 
@@ -68,7 +76,11 @@ export function useCartQuote(): CartQuote {
   for (const item of items) {
     const line = quoted.get(item.variantId);
     if (!line) {
-      lines[item.variantId] = { price: item.price, previousPrice: null, stockQuantity: null, issue: null };
+      const lineTotal = item.price * item.quantity;
+      lines[item.variantId] = {
+        price: item.price, oldPrice: null, salePrice: item.price, discountAmount: 0, lineTotal,
+        previousPrice: null, stockQuantity: null, issue: null,
+      };
       count += item.quantity;
       continue;
     }
@@ -79,6 +91,10 @@ export function useCartQuote(): CartQuote {
     else if (item.quantity > line.stockQuantity) issue = 'insufficient-stock';
     lines[item.variantId] = {
       price,
+      oldPrice: line.oldPrice ?? null,
+      salePrice: (current ? line.salePrice : null) ?? price,
+      discountAmount: current ? line.discountAmount ?? 0 : 0,
+      lineTotal: (current ? line.lineTotal : null) ?? price * item.quantity,
       previousPrice: line.available && price !== item.price ? item.price : null,
       stockQuantity: line.available ? line.stockQuantity : 0,
       issue,
@@ -99,6 +115,7 @@ export function useCartQuote(): CartQuote {
       promoMessage: null,
       promoPending,
       isReady: query.isError,
+      isRecalculating: false,
     };
   }
 
@@ -111,9 +128,10 @@ export function useCartQuote(): CartQuote {
     totalPrice: result.totalPrice,
     hasIssues: Object.values(lines).some((line) => line.issue),
     promoApplied: promo?.applied ?? false,
-    promoRejected: promo ? !promo.applied : false,
-    promoMessage: promo?.message ?? null,
+    promoRejected: !query.isPlaceholderData && promo?.applied === false,
+    promoMessage: current?.promo?.message ?? null,
     promoPending,
     isReady: true,
+    isRecalculating: query.isPlaceholderData,
   };
 }

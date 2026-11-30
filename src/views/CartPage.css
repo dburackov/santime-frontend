@@ -180,6 +180,11 @@
 
 .cart-item__sum {
   justify-self: end;
+  text-align: right;
+}
+
+.cart-item__sum .price-group--stacked {
+  align-items: flex-end;
 }
 
 .cart-item__remove {
@@ -259,6 +264,15 @@
   font-size: 2rem;
   line-height: 1;
   letter-spacing: -0.03em;
+}
+
+.cart-summary__recalculating {
+  font-size: var(--text-sm);
+  color: var(--color-slate);
+}
+
+.cart-summary[data-recalculating] .cart-summary__delivery {
+  visibility: hidden;
 }
 
 .cart-summary__delivery {

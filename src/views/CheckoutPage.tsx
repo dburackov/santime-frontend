@@ -144,7 +144,7 @@ export function CheckoutPage() {
 
   const count = items.reduce((sum, item) => sum + item.quantity, 0);
   const payable = quote.totalPrice;
-  const ready = isHydrated && quote.isReady;
+  const ready = isHydrated && quote.isReady && !quote.isRecalculating;
   const blocked = quote.hasIssues || quote.promoRejected;
   const courierFree = isCourierFree(payable);
   const delivery = form.deliveryMethod;

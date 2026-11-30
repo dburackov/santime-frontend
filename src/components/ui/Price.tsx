@@ -7,14 +7,15 @@ interface PriceProps {
   oldValue?: number | null;
   size?: 'sm' | 'md' | 'lg';
   stacked?: boolean;
+  highlightDiscount?: boolean;
   className?: string;
 }
 
-export function Price({ value, oldValue, size = 'md', stacked = false, className }: PriceProps) {
+export function Price({ value, oldValue, size = 'md', stacked = false, highlightDiscount = true, className }: PriceProps) {
   const discounted = oldValue != null && oldValue > value;
 
   const priceSpan = (
-    <span className={`price price--${size} ${discounted ? 'price--discounted' : ''} ${className ?? ''}`}>
+    <span className={`price price--${size} ${discounted && highlightDiscount ? 'price--discounted' : ''} ${className ?? ''}`}>
       {formatPrice(value)} <CurrencySymbol />
     </span>
   );

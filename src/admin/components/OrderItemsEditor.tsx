@@ -13,7 +13,10 @@ import './OrderItemsEditor.css';
 
 export const MAX_ORDER_ITEM_QUANTITY = 2147483647;
 
-type DraftItemFields = Pick<OrderItemResponse, 'productName' | 'sku' | 'price'> & { quantity: string };
+type DraftItemFields = Pick<OrderItemResponse, 'productName' | 'sku' | 'price'> & {
+  quantity: string;
+  salePrice?: number;
+};
 
 export type DraftOrderItem = DraftItemFields & (
   { id: number; productVariantId: number | null } |
@@ -60,7 +63,7 @@ export function OrderItemsEditor({ items, totals, children, onChange }: OrderIte
               <div className="order-items-editor__product">
                 <span>{item.productName}</span>
                 <span className="order-items-editor__sku mono-num">{item.sku}</span>
-                <Price value={item.price} size="sm" />
+                <Price value={item.salePrice ?? item.price} oldValue={item.price} highlightDiscount={false} size="sm" />
               </div>
               <input className="filter-text-input order-items-editor__quantity" type="number" min={1} max={MAX_ORDER_ITEM_QUANTITY}
                 step={1} required aria-label={`Количество: ${item.sku}`} value={item.quantity}

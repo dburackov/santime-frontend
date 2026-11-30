@@ -26,8 +26,8 @@ export function PromoCodeField({ quote }: { quote: CartQuote }) {
       <div className="promo-field">
         <div className="promo-field__applied">
           <span className="promo-field__applied-text">
-            Промокод <span className="promo-field__code">{promoCode}</span> — скидка{' '}
-            <Price value={quote.discountAmount} size="sm" />
+            Промокод <span className="promo-field__code">{promoCode}</span>
+            {!quote.isRecalculating && <> — скидка <Price value={quote.discountAmount} size="sm" /></>}
           </span>
           <button
             type="button"
