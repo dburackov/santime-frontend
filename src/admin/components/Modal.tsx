@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import './Modal.css';
 import { CloseIcon } from '@/components/ui/icons';
 
@@ -13,16 +14,20 @@ interface ModalProps {
   footer?: ReactNode;
   /** wide — для форм в две колонки, чтобы не скроллить длинный список полей. */
   size?: 'default' | 'wide';
+  placement?: 'center' | 'right' | 'adjacent';
+  portal?: boolean;
 }
 
-export function Modal({ open, onClose, title, children, footer, size = 'default' }: ModalProps) {
+export function Modal({ open, onClose, title, children, footer, size = 'default', placement = 'center', portal = false }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Escape') return;
+      const dialogs = document.querySelectorAll('.admin-modal__dialog');
+      if (dialogs.item(dialogs.length - 1) === dialogRef.current) onClose();
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -54,14 +59,14 @@ export function Modal({ open, onClose, title, children, footer, size = 'default'
     if (event.key !== 'Tab' || !dialogRef.current) return;
     // Панель SearchableSelect с портала живёт вне диалога, но её события всплывают
     // сюда по React-дереву. Пока фокус там, ловушка не вмешивается.
-    if (!dialogRef.current.contains(document.activeElement)) return;
+    if (document.activeElement?.closest('.admin-modal__dialog') !== dialogRef.current) return;
     const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
       'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
     );
     if (focusable.length === 0) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
+    if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
       event.preventDefault();
       last.focus();
     } else if (!event.shiftKey && document.activeElement === last) {
@@ -72,8 +77,8 @@ export function Modal({ open, onClose, title, children, footer, size = 'default'
 
   if (!open) return null;
 
-  return (
-    <div className="admin-modal">
+  const dialog = (
+    <div className={`admin-modal${placement === 'center' ? '' : ` admin-modal--${placement}`}`}>
       <div className="admin-modal__backdrop" onClick={onClose} />
       <div
         ref={dialogRef}
@@ -100,4 +105,6 @@ export function Modal({ open, onClose, title, children, footer, size = 'default'
       </div>
     </div>
   );
+
+  return portal || placement === 'adjacent' ? createPortal(dialog, document.body) : dialog;
 }

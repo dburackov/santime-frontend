@@ -1,4 +1,13 @@
+.order-detail--embedded .admin-page__header {
+  margin-bottom: var(--space-4);
+}
+
+.order-detail--embedded .order-detail__grid {
+  gap: var(--space-5);
+}
+
 .order-detail__grid {
+  container: order-detail / inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
@@ -18,7 +27,7 @@
 }
 
 .order-detail__status {
-  width: 9rem;
+  width: 11rem;
   min-width: 0;
   border: 0;
   padding: 0;
@@ -44,7 +53,17 @@
   overflow-wrap: anywhere;
 }
 
-.order-detail__fields .sku-copy__button, .order-detail__items .sku-copy__button {
+.order-detail__items td {
+  vertical-align: middle;
+}
+
+.order-detail__item-product {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.order-detail__fields .copy__button, .order-detail__items .copy__button {
   max-width: 100%;
   text-align: start;
 }
@@ -153,12 +172,19 @@
   width: 16%;
 }
 
+.order-detail--embedded .order-detail__header-actions {
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
 @media (max-width: 767px) {
   .order-detail__header-actions {
     flex-wrap: wrap;
     gap: var(--space-1);
   }
+}
 
+@container order-detail (max-width: 735px) {
   .order-detail__items {
     border: 0;
     background: transparent;
@@ -202,7 +228,7 @@
     display: none;
   }
 
-  .order-detail__items .sku-copy__button {
+  .order-detail__items .copy__button {
     min-height: var(--space-6);
     padding: 0;
     margin: 0;

@@ -137,7 +137,7 @@ export function OrderConfirmationPage() {
         <ul className="order-card__items">
           {order.items.map((item) => (
             <li key={item.id} className="order-card__item">
-              <ProductPhoto image={images[item.productVariantId] ?? null} alt="" size="thumb" />
+              <ProductPhoto image={item.productVariantId == null ? null : images[item.productVariantId] ?? null} alt="" size="thumb" />
               <span className="order-card__item-info">
                 <span className="order-card__item-name">{item.productName}</span>
                 <span className="order-card__item-unit">

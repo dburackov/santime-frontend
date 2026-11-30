@@ -1,176 +1,111 @@
 'use client';
 
 import { useState } from 'react';
-import type { FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useRouteParams } from '@/hooks/useRouteParams';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import '@/admin/admin.css';
 import '@/components/filters/Filters.css';
 import './OrderDetailPage.css';
-import { deleteOrder, getOrder, updateOrder } from '@/api/admin';
-import type { AdminOrderUpdateRequest, OrderResponse, OrderStatus } from '@/api/types';
+import { useAdminOrder, useDeleteAdminOrder, useMoveAdminOrder } from '@/queries/adminOrders';
+import type { OrderResponse, OrderStatus } from '@/api/types';
 import { ConfirmDialog } from '@/admin/components/ConfirmDialog';
-import { Modal } from '@/admin/components/Modal';
+import { OrderStatusConfirmDialog } from '@/admin/components/OrderStatusConfirmDialog';
+import { OrderEditDialog } from '@/admin/components/OrderEditDialog';
 import { PrintReceiptButton } from '@/admin/components/PrintReceiptButton';
-import { RequiredMark } from '@/admin/components/RequiredMark';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Price } from '@/components/ui/Price';
+import { ProductPhoto } from '@/components/ui/ProductPhoto';
 import { Select } from '@/components/ui/Select';
-import { fieldError, formError } from '@/admin/formErrors';
-import { CopyValue } from '@/components/product/SkuCopy';
+import { formError } from '@/admin/formErrors';
+import { CopyValue } from '@/components/ui/CopyValue';
 import { EditIcon } from '@/components/ui/icons';
 import {
-  DELIVERY_METHODS,
+  ARCHIVE_ORDER_STATUSES,
   ORDER_STATUSES,
+  formatOrderAddress,
   formatOrderCreatedAt,
-  PAYMENT_METHODS,
+  orderConfirmationSendsEmail,
   deliveryMethodLabel,
   paymentMethodLabel,
 } from '@/utils/orderLabels';
 
-interface FormState {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  city: string;
-  address: string;
-  postalCode: string;
-  paymentMethod: string;
-  deliveryMethod: string;
-  comment: string;
-  status: OrderStatus;
-}
-
-function toForm(order: OrderResponse): FormState {
-  return {
-    firstName: order.firstName,
-    lastName: order.lastName ?? '',
-    email: order.email ?? '',
-    phone: order.phone ?? '',
-    city: order.city ?? '',
-    address: order.address ?? '',
-    postalCode: order.postalCode ?? '',
-    paymentMethod: order.paymentMethod,
-    deliveryMethod: order.deliveryMethod,
-    comment: order.comment ?? '',
-    status: order.status,
-  };
-}
-
-function toRequest(form: FormState): AdminOrderUpdateRequest {
-  return {
-    firstName: form.firstName,
-    lastName: form.lastName || null,
-    email: form.email || null,
-    phone: form.phone || null,
-    city: form.city || null,
-    address: form.address || null,
-    postalCode: form.postalCode || null,
-    paymentMethod: form.paymentMethod,
-    deliveryMethod: form.deliveryMethod,
-    comment: form.comment || null,
-    status: form.status,
-  };
-}
-
 export function OrderDetailPage() {
   const { orderId: orderIdParam } = useRouteParams<{ orderId: string }>();
+  return <OrderDetails orderId={Number(orderIdParam)} />;
+}
+
+export function OrderDetails({ orderId, onClose }: { orderId: number; onClose?: () => void }) {
   const router = useRouter();
-  const orderId = Number(orderIdParam);
-  const queryClient = useQueryClient();
-
-  const {
-    data: order,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: ['admin-order', orderId],
-    queryFn: () => getOrder(orderId),
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: (body: AdminOrderUpdateRequest) => updateOrder(orderId, body),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-order', orderId] });
-      // список заказов показывает статус и контакты — его тоже надо освежить
-      queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
-    },
-  });
+  const { data: order, isPending, isError, refetch } = useAdminOrder(orderId);
+  const [statusConfirmation, setStatusConfirmation] = useState<'CONFIRMED' | 'CANCELLED' | null>(null);
+  const statusMutation = useMoveAdminOrder(() => setStatusConfirmation(null));
 
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const deleteMutation = useMutation({
-    mutationFn: () => deleteOrder(orderId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
-      router.replace('/admin/orders');
-    },
+  const deleteMutation = useDeleteAdminOrder(orderId, () => {
+    if (onClose) onClose();
+    else router.replace('/admin/orders');
   });
 
-  const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm] = useState<FormState | null>(null);
+  const [editingOrder, setEditingOrder] = useState<OrderResponse | null>(null);
   const [receiptError, setReceiptError] = useState<unknown>(null);
-
-  function openEdit() {
-    if (!order) return;
-    setForm(toForm(order));
-    setModalOpen(true);
-  }
-
-  function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (!form) return;
-    updateMutation.mutateAsync(toRequest(form)).then(() => setModalOpen(false)).catch(() => {});
-  }
+  const isArchived = ARCHIVE_ORDER_STATUSES.some(({ value }) => value === order?.status);
 
   function changeStatus(status: OrderStatus) {
-    if (!order || order.status === status || updateMutation.isPending) return;
-    updateMutation.mutate({ ...toRequest(toForm(order)), status });
+    if (!order || order.status === status || statusMutation.isPending || editingOrder) return;
+    statusMutation.reset();
+    if ((status === 'CONFIRMED' && orderConfirmationSendsEmail(order)) || (onClose && status === 'CANCELLED')) {
+      setStatusConfirmation(status);
+    } else {
+      statusMutation.mutate({ order, status });
+    }
   }
 
-  const address = [order?.city, order?.address, order?.postalCode].filter(Boolean).join(', ');
+  const address = order ? formatOrderAddress(order) : '';
 
   if (isError) {
     return (
-      <div className="admin-page">
+      <div className={onClose ? undefined : 'admin-page'}>
         <ErrorState description="Не удалось загрузить заказ." onRetry={refetch} />
       </div>
     );
   }
 
   return (
-    <div className="admin-page">
-      <Breadcrumbs items={[{ label: 'Заказы', to: '/admin/orders' }, { label: order ? `№${order.id}` : '…' }]} />
+    <div className={onClose ? 'order-detail order-detail--embedded' : 'admin-page order-detail'}>
+      {!onClose && (
+        <Breadcrumbs items={[{ label: 'Заказы', to: '/admin/orders' }, { label: `№${orderId}` }]} />
+      )}
 
       <div className="admin-page__header">
-        <h1>Заказ №{order?.id}</h1>
+        {!onClose && <h1>Заказ №{orderId}</h1>}
         {order && (
           <div className="order-detail__header-actions">
-            <fieldset className="order-detail__status" data-status={order.status} disabled={updateMutation.isPending}>
+            <fieldset className="order-detail__status" data-status={order.status} disabled={Boolean(editingOrder) || statusMutation.isPending}>
               <Select
                 id="order-header-status"
                 ariaLabel="Статус заказа"
                 options={ORDER_STATUSES}
                 value={order.status}
+                portal={Boolean(onClose)}
                 onChange={(value) => changeStatus(value as OrderStatus)}
               />
             </fieldset>
             <PrintReceiptButton orderId={order.id} onError={setReceiptError} />
-            <Button size="sm" onClick={openEdit} title="Редактировать заказ" aria-label="Редактировать заказ">
+            <Button size="sm" onClick={() => setEditingOrder(order)} disabled={isArchived || statusMutation.isPending}
+              title="Редактировать заказ" aria-label="Редактировать заказ">
               <EditIcon width={16} height={16} />
             </Button>
           </div>
         )}
       </div>
 
-      {receiptError != null && <div className="admin-banner-error">{formError(receiptError)}</div>}
-
-      {!modalOpen && formError(updateMutation.error) && (
-        <div className="admin-banner-error">{formError(updateMutation.error)}</div>
+      {isPending && <p role="status">Загрузка заказа…</p>}
+      {!statusConfirmation && statusMutation.isError && (
+        <div className="admin-banner-error" role="alert">{formError(statusMutation.error)}</div>
       )}
+      {receiptError != null && <div className="admin-banner-error">{formError(receiptError)}</div>}
 
       {order && (
         <div className="order-detail__grid">
@@ -192,7 +127,7 @@ export function OrderDetailPage() {
                 <dd>{order.phone ? <a href={`tel:${order.phone.replace(/[^+\d]/g, '')}`}>{order.phone}</a> : '—'}</dd>
               </div>
               <div>
-                <dt>Адрес</dt>
+                <dt>Адрес доставки</dt>
                 <dd>{address ? <CopyValue value={address} title="Скопировать адрес" /> : '—'}</dd>
               </div>
               <div>
@@ -209,7 +144,7 @@ export function OrderDetailPage() {
               </div>
               <div>
                 <dt>Создан</dt>
-                <dd className="mono-num">{formatOrderCreatedAt(order.createdAt)}</dd>
+                <dd className="mono-num">{formatOrderCreatedAt(order.createdAt, 'short')}</dd>
               </div>
             </dl>
           </section>
@@ -237,7 +172,12 @@ export function OrderDetailPage() {
                 <tbody>
                   {order.items.map((item) => (
                     <tr key={item.id}>
-                      <td>{item.productName}</td>
+                      <td>
+                        <div className="order-detail__item-product">
+                          <ProductPhoto key={item.image?.fallback} image={item.image} alt="" size="menu" />
+                          <span>{item.productName}</span>
+                        </div>
+                      </td>
                       <td><CopyValue value={item.sku} title="Скопировать артикул" /></td>
                       <td>
                         <Price value={item.price} size="sm" />
@@ -277,176 +217,14 @@ export function OrderDetailPage() {
         </div>
       )}
 
-      <Modal
-        open={modalOpen && !confirmDelete}
-        onClose={() => setModalOpen(false)}
-        title="Редактировать заказ"
-        footer={
-          <>
-            <Button variant="secondary" size="sm" onClick={() => setModalOpen(false)}>
-              Отмена
-            </Button>
-            <Button size="sm" onClick={handleSubmit} disabled={updateMutation.isPending}>
-              Сохранить
-            </Button>
-          </>
-        }
-      >
-        {form && (
-          <form className="admin-form" onSubmit={handleSubmit}>
-            {formError(updateMutation.error) && (
-              <div className="admin-banner-error">{formError(updateMutation.error)}</div>
-            )}
-
-            <div className="admin-form-field order-detail__status-field" data-status={form.status}>
-              <label htmlFor="order-status">Статус<RequiredMark /></label>
-              <Select
-                id="order-status"
-                options={ORDER_STATUSES}
-                value={form.status}
-                onChange={(value) => setForm((f) => (f ? { ...f, status: value as OrderStatus } : f))}
-                portal
-              />
-            </div>
-
-            <div className="admin-form-row">
-              <div className="admin-form-field">
-                <label htmlFor="order-first-name">Имя<RequiredMark /></label>
-                <input
-                  id="order-first-name"
-                  className="filter-text-input"
-                  value={form.firstName}
-                  onChange={(e) => setForm((f) => (f ? { ...f, firstName: e.target.value } : f))}
-                  required
-                />
-                {fieldError(updateMutation.error, 'firstName') && (
-                  <span className="admin-form-error">{fieldError(updateMutation.error, 'firstName')}</span>
-                )}
-              </div>
-              <div className="admin-form-field">
-                <label htmlFor="order-last-name">Фамилия</label>
-                <input
-                  id="order-last-name"
-                  className="filter-text-input"
-                  value={form.lastName}
-                  onChange={(e) => setForm((f) => (f ? { ...f, lastName: e.target.value } : f))}
-                />
-                {fieldError(updateMutation.error, 'lastName') && (
-                  <span className="admin-form-error">{fieldError(updateMutation.error, 'lastName')}</span>
-                )}
-              </div>
-            </div>
-
-            <div className="admin-form-row">
-              <div className="admin-form-field">
-                <label htmlFor="order-email">Email</label>
-                <input
-                  id="order-email"
-                  type="email"
-                  className="filter-text-input"
-                  value={form.email}
-                  onChange={(e) => setForm((f) => (f ? { ...f, email: e.target.value } : f))}
-                />
-                {fieldError(updateMutation.error, 'email') && (
-                  <span className="admin-form-error">{fieldError(updateMutation.error, 'email')}</span>
-                )}
-              </div>
-              <div className="admin-form-field">
-                <label htmlFor="order-phone">Телефон</label>
-                <input
-                  id="order-phone"
-                  type="tel"
-                  className="filter-text-input"
-                  value={form.phone}
-                  onChange={(e) => setForm((f) => (f ? { ...f, phone: e.target.value } : f))}
-                />
-                {fieldError(updateMutation.error, 'phone') && (
-                  <span className="admin-form-error">{fieldError(updateMutation.error, 'phone')}</span>
-                )}
-              </div>
-            </div>
-
-            <div className="admin-form-row">
-              <div className="admin-form-field">
-                <label htmlFor="order-city">Город</label>
-                <input
-                  id="order-city"
-                  className="filter-text-input"
-                  value={form.city}
-                  onChange={(e) => setForm((f) => (f ? { ...f, city: e.target.value } : f))}
-                />
-              </div>
-              <div className="admin-form-field">
-                <label htmlFor="order-postal-code">Индекс</label>
-                <input
-                  id="order-postal-code"
-                  className="filter-text-input mono-num"
-                  value={form.postalCode}
-                  onChange={(e) => setForm((f) => (f ? { ...f, postalCode: e.target.value } : f))}
-                />
-              </div>
-            </div>
-
-            <div className="admin-form-field">
-              <label htmlFor="order-address">Адрес</label>
-              <input
-                id="order-address"
-                className="filter-text-input"
-                value={form.address}
-                onChange={(e) => setForm((f) => (f ? { ...f, address: e.target.value } : f))}
-              />
-              {fieldError(updateMutation.error, 'address') && (
-                <span className="admin-form-error">{fieldError(updateMutation.error, 'address')}</span>
-              )}
-            </div>
-
-            <div className="admin-form-row">
-              <div className="admin-form-field">
-                <label htmlFor="order-payment">Оплата<RequiredMark /></label>
-                <Select
-                  id="order-payment"
-                  options={PAYMENT_METHODS}
-                  value={form.paymentMethod}
-                  onChange={(value) => setForm((f) => (f ? { ...f, paymentMethod: value } : f))}
-                  portal
-                />
-              </div>
-              <div className="admin-form-field">
-                <label htmlFor="order-delivery">Доставка<RequiredMark /></label>
-                <Select
-                  id="order-delivery"
-                  options={DELIVERY_METHODS}
-                  value={form.deliveryMethod}
-                  onChange={(value) => setForm((f) => (f ? { ...f, deliveryMethod: value } : f))}
-                  portal
-                />
-              </div>
-            </div>
-
-            <div className="admin-form-field">
-              <label htmlFor="order-comment">Комментарий</label>
-              <textarea
-                id="order-comment"
-                value={form.comment}
-                onChange={(e) => setForm((f) => (f ? { ...f, comment: e.target.value } : f))}
-              />
-            </div>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="order-detail__delete"
-              disabled={updateMutation.isPending}
-              onClick={() => {
-                deleteMutation.reset();
-                setConfirmDelete(true);
-              }}
-            >
-              Удалить заказ
-            </Button>
-          </form>
-        )}
-      </Modal>
+      {editingOrder && (
+        <OrderEditDialog order={editingOrder} embedded={Boolean(onClose)} hidden={confirmDelete}
+          onClose={() => setEditingOrder(null)}
+          onDelete={() => {
+            deleteMutation.reset();
+            setConfirmDelete(true);
+          }} />
+      )}
       <ConfirmDialog
         open={confirmDelete}
         title={`Удалить заказ №${orderId}?`}
@@ -459,6 +237,20 @@ export function OrderDetailPage() {
         }}
         onConfirm={() => deleteMutation.mutate()}
       />
+      {order && statusConfirmation && (
+        <OrderStatusConfirmDialog
+          orderId={orderId}
+          status={statusConfirmation}
+          pending={statusMutation.isPending}
+          error={formError(statusMutation.error)}
+          onConfirm={() => statusMutation.mutate({ order, status: statusConfirmation })}
+          onCancel={() => {
+            if (statusMutation.isPending) return;
+            statusMutation.reset();
+            setStatusConfirmation(null);
+          }}
+        />
+      )}
     </div>
   );
 }

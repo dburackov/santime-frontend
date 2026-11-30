@@ -15,6 +15,8 @@ import type {
   CategoryResponse,
   ExternalProductRequest,
   ExternalProductResponse,
+  AdminOrderComposition,
+  AdminOrderPromoPreview,
   AdminOrderUpdateRequest,
   OrderResponse,
   OrderStatus,
@@ -304,10 +306,17 @@ export function reorderGroupImages(groupId: number, ids: number[]): Promise<void
   return apiRequest(`/api/admin/product-groups/${groupId}/images/order`, { method: 'PUT', body: { ids } });
 }
 
-// ---- Заказы (состав после оформления не меняется, правятся только контакты и статус) ----
+// ---- Заказы ----
 
 export interface ListOrdersParams {
+  includeItems?: boolean;
   status?: OrderStatus;
+  archive?: boolean;
+  search?: string;
+  from?: string;
+  to?: string;
+  paymentMethod?: string;
+  deliveryMethod?: string;
   page?: number;
   size?: number;
   sort?: string;
@@ -315,7 +324,7 @@ export interface ListOrdersParams {
 
 export function listOrders(params: ListOrdersParams): Promise<PageResponse<OrderResponse>> {
   return apiRequest('/api/admin/orders', {
-    searchParams: { status: params.status, page: params.page, size: params.size, sort: params.sort },
+    searchParams: { ...params },
   });
 }
 
@@ -325,6 +334,14 @@ export function getOrder(id: number): Promise<OrderResponse> {
 
 export function updateOrder(id: number, body: AdminOrderUpdateRequest): Promise<OrderResponse> {
   return apiRequest(`/api/admin/orders/${id}`, { method: 'PUT', body });
+}
+
+export function previewOrderPromo(id: number, code: string, composition?: AdminOrderComposition): Promise<AdminOrderPromoPreview> {
+  return apiRequest(`/api/admin/orders/${id}/promo-preview`, { method: 'POST', body: { code, composition } });
+}
+
+export function updateOrderStatus(id: number, expectedStatus: OrderStatus, status: OrderStatus): Promise<OrderResponse> {
+  return apiRequest(`/api/admin/orders/${id}/status`, { method: 'PATCH', body: { expectedStatus, status } });
 }
 
 export function deleteOrder(id: number): Promise<void> {

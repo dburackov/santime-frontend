@@ -11,6 +11,7 @@ interface ConfirmDialogProps {
   onConfirm: () => void;
   onCancel: () => void;
   isPending?: boolean;
+  portal?: boolean;
   /** Ответ сервера, если удаление отклонено: без него диалог просто замирает. */
   error?: string | null;
 }
@@ -23,11 +24,13 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   isPending,
+  portal,
   error,
 }: ConfirmDialogProps) {
   return (
     <Modal
       open={open}
+      portal={portal}
       onClose={onCancel}
       title={title}
       footer={

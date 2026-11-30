@@ -1,159 +1,142 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import '@/admin/admin.css';
+import '@/components/filters/Filters.css';
 import './OrdersPage.css';
-import { listOrders } from '@/api/admin';
-import type { OrderStatus } from '@/api/types';
-import { PrintReceiptButton } from '@/admin/components/PrintReceiptButton';
-import { formError } from '@/admin/formErrors';
-import { ErrorState } from '@/components/ui/ErrorState';
-import { Pagination } from '@/components/ui/Pagination';
-import { Price } from '@/components/ui/Price';
-import { ORDER_STATUSES, deliveryMethodLabel, formatOrderCreatedAt, paymentMethodLabel } from '@/utils/orderLabels';
+import { MobileOrders } from '@/admin/components/MobileOrders';
+import { Modal } from '@/admin/components/Modal';
+import { OrderArchive } from '@/admin/components/OrderArchive';
+import { OrdersBoard } from '@/admin/components/OrdersBoard';
+import { OrderWorkspaceFilters } from '@/admin/components/OrderWorkspaceFilters';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { ARCHIVE_ORDER_STATUSES, DELIVERY_METHODS, PAYMENT_METHODS } from '@/utils/orderLabels';
+import { OrderDetails } from './OrderDetailPage';
 
-const PAGE_SIZE = 20;
-const DEFAULT_STATUS: OrderStatus = 'NEW';
+const DESKTOP_MEDIA = '(min-width: 768px)';
 
-export function OrdersPage() {
-  const router = useRouter();
-  const pathname = usePathname() ?? '';
-  const query = (useSearchParams() ?? new URLSearchParams()).toString();
+function subscribeToViewport(onChange: () => void) {
+  const media = window.matchMedia(DESKTOP_MEDIA);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+}
 
-  // Статус и страница живут в URL, чтобы переживать refresh и возврат со страницы заказа.
-  const searchParams = new URLSearchParams(query);
-  const statusParam = searchParams.get('status');
-  const status = ORDER_STATUSES.some((option) => option.value === statusParam)
-    ? (statusParam as OrderStatus)
-    : DEFAULT_STATUS;
-  const page = Math.max(0, Number(searchParams.get('page') ?? '1') - 1) || 0;
+function orderWorkspaceHref(params: URLSearchParams, changes: Record<string, string>) {
+  const next = new URLSearchParams(params);
+  for (const [key, value] of Object.entries(changes)) {
+    if (value) next.set(key, value);
+    else next.delete(key);
+  }
+  const search = next.toString();
+  return search ? `/admin/orders?${search}` : '/admin/orders';
+}
 
-  const [receiptError, setReceiptError] = useState<unknown>(null);
+function DesktopOrders({ enabled }: { enabled: boolean }) {
+  const query = new URLSearchParams(useSearchParams()?.toString());
+  const archive = query.get('view') === 'archive';
+  const deliveryMethod = DELIVERY_METHODS.find(({ value }) => value === query.get('delivery'))?.value ?? '';
+  const paymentMethod = PAYMENT_METHODS.find(({ value }) => value === query.get('payment'))?.value ?? '';
+  const archiveStatus = ARCHIVE_ORDER_STATUSES.find(({ value }) => value === query.get('archiveStatus'))?.value;
+  const from = query.get('from') ?? '';
+  const to = query.get('to') ?? '';
+  const archivePage = Number(query.get('archivePage'));
+  const page = Number.isSafeInteger(archivePage) && archivePage > 0 ? archivePage - 1 : 0;
+  const orderParam = Number(query.get('order'));
+  const openOrderId = Number.isSafeInteger(orderParam) && orderParam > 0 ? orderParam : null;
 
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['admin-orders', status, page],
-    queryFn: () => listOrders({ status, page, size: PAGE_SIZE, sort: 'createdAt,desc' }),
-  });
+  const search = query.get('search') ?? '';
+  const [draft, setDraft] = useState<{ source: string; value: string } | null>(null);
+  const searchInput = draft?.source === search ? draft.value : search;
+  const debouncedSearch = useDebouncedValue(searchInput);
 
-  function commit(next: URLSearchParams) {
-    const qs = next.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  const updateQuery = useCallback((changes: Record<string, string>) => {
+    const current = new URLSearchParams(window.location.search);
+    window.history.replaceState(null, '', orderWorkspaceHref(current, changes));
+  }, []);
+
+  useEffect(() => {
+    if (!enabled || debouncedSearch !== searchInput || debouncedSearch.trim() === search) return;
+    updateQuery({ search: debouncedSearch.trim(), archivePage: '' });
+  }, [debouncedSearch, enabled, search, searchInput, updateQuery]);
+
+  function orderHref(id: number) {
+    return orderWorkspaceHref(query, { order: String(id) });
   }
 
-  function selectStatus(next: OrderStatus) {
-    const params = new URLSearchParams(query);
-    params.set('status', next);
-    params.delete('page');
-    commit(params);
+  function closeOrder() {
+    updateQuery({ order: '' });
   }
 
-  function setPage(nextPage: number) {
-    const params = new URLSearchParams(query);
-    if (nextPage <= 0) params.delete('page');
-    else params.set('page', String(nextPage + 1));
-    commit(params);
+  function resetFilters() {
+    setDraft(null);
+    const common = { search: '', delivery: '', payment: '', archivePage: '' };
+    updateQuery(archive ? { ...common, archiveStatus: '', from: '', to: '' } : common);
   }
 
   return (
-    <div className="admin-page">
-      <div className="admin-page__header">
+    <div className="orders-page__desktop">
+      <div className="admin-page__header orders-page__toolbar">
+        <h1>Заказы</h1>
+        <div className="orders-page__views" role="group" aria-label="Представление заказов">
+          <button type="button" aria-pressed={!archive} onClick={() => updateQuery({ view: '', order: '' })}>
+            В работе
+          </button>
+          <button type="button" aria-pressed={archive} onClick={() => updateQuery({ view: 'archive', order: '' })}>
+            Архив
+          </button>
+        </div>
+      </div>
+
+      <div className={`orders-page__workspace${archive ? '' : ' orders-page__workspace--board'}`}>
+        <OrderWorkspaceFilters
+          archive={archive}
+          values={{
+            search: searchInput, delivery: deliveryMethod, payment: paymentMethod, archiveStatus: archiveStatus ?? '',
+            from, to,
+          }}
+          onSearchChange={(value) => setDraft({ source: search, value })}
+          onChange={(changes) => updateQuery({ ...changes, archivePage: '' })}
+          onReset={resetFilters}
+        />
+        <div className="orders-page__workspace-content">
+          <div className="orders-page__active-view" hidden={archive}>
+            <OrdersBoard enabled={enabled && !archive} deliveryMethod={deliveryMethod}
+              paymentMethod={paymentMethod} search={search} orderHref={orderHref} />
+          </div>
+          {archive && (
+            <OrderArchive enabled={enabled}
+              filters={{ status: archiveStatus, search, from, to, paymentMethod, deliveryMethod, page }}
+              onPageChange={(nextPage) => updateQuery({ archivePage: nextPage > 0 ? String(nextPage + 1) : '' })}
+              orderHref={orderHref} />
+          )}
+        </div>
+      </div>
+      {enabled && openOrderId && (
+        <Modal open placement="right" title={`Заказ №${openOrderId}`} onClose={closeOrder}>
+          <OrderDetails key={openOrderId} orderId={openOrderId} onClose={closeOrder} />
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+export function OrdersPage() {
+  const isDesktop = useSyncExternalStore(
+    subscribeToViewport,
+    () => window.matchMedia(DESKTOP_MEDIA).matches,
+    () => null,
+  );
+
+  return (
+    <div className="container-fluid admin-page orders-page">
+      <div className="admin-page__header orders-page__mobile-heading">
         <h1>Заказы</h1>
       </div>
 
-      <div className="orders-page__statuses" role="tablist" aria-label="Статус заказа">
-        {ORDER_STATUSES.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            role="tab"
-            data-status={option.value}
-            aria-selected={status === option.value}
-            className={`orders-page__status ${status === option.value ? 'orders-page__status--current' : ''}`}
-            onClick={() => selectStatus(option.value)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
+      <MobileOrders enabled={isDesktop === false} />
 
-      {receiptError != null && <div className="admin-banner-error">{formError(receiptError)}</div>}
-
-      {isError && <ErrorState description="Не удалось загрузить заказы." onRetry={refetch} />}
-
-      {!isError && (
-        <div className="admin-table-wrap orders-page__results">
-          <table className="admin-table">
-            <colgroup>
-              <col className="orders-page__col--id" />
-              <col className="orders-page__col--client" />
-              <col className="orders-page__col--payment" />
-              <col className="orders-page__col--delivery" />
-              <col className="orders-page__col--total" />
-              <col className="orders-page__col--date" />
-              <col className="orders-page__col--actions" />
-            </colgroup>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Клиент</th>
-                <th>Оплата</th>
-                <th>Доставка</th>
-                <th>Сумма</th>
-                <th>Дата</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {data?.content.map((order) => (
-                <tr key={order.id}>
-                  <td className="mono-num">{order.id}</td>
-                  <td>
-                    {order.firstName} {order.lastName}
-                  </td>
-                  <td>{paymentMethodLabel(order.paymentMethod)}</td>
-                  <td>{deliveryMethodLabel(order.deliveryMethod)}</td>
-                  <td>
-                    <Price value={order.totalPrice} size="sm" />
-                  </td>
-                  <td className="mono-num">{formatOrderCreatedAt(order.createdAt)}</td>
-                  <td>
-                    <div className="admin-table__actions">
-                      <Link href={`/admin/orders/${order.id}`} className="admin-table__link-btn">
-                        Открыть
-                      </Link>
-                      <PrintReceiptButton orderId={order.id} variant="icon" onError={setReceiptError} />
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <ul className="orders-page__cards" aria-label="Заказы">
-            {data?.content.map((order) => (
-              <li key={order.id} className="orders-page__card">
-                <div className="orders-page__card-heading">
-                  <Link href={`/admin/orders/${order.id}`}>Заказ №{order.id}</Link>
-                  <Price value={order.totalPrice} size="sm" />
-                </div>
-                <div>{order.firstName} {order.lastName}</div>
-                <div>{paymentMethodLabel(order.paymentMethod)}, {deliveryMethodLabel(order.deliveryMethod)}</div>
-                <div className="orders-page__card-footer">
-                  <span className="mono-num">{formatOrderCreatedAt(order.createdAt)}</span>
-                  <PrintReceiptButton orderId={order.id} variant="icon" onError={setReceiptError} />
-                </div>
-              </li>
-            ))}
-          </ul>
-          {!isLoading && data?.content.length === 0 && (
-            <div className="admin-empty">Заказов с этим статусом нет.</div>
-          )}
-        </div>
-      )}
-
-      {data && <Pagination page={page} totalPages={data.totalPages} onChange={setPage} />}
+      <DesktopOrders enabled={isDesktop === true} />
     </div>
   );
 }

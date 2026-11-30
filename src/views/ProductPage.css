@@ -113,13 +113,13 @@
     gap: var(--space-2);
   }
 
-  .product-page__mobile-meta .sku-copy__button {
+  .product-page__mobile-meta .copy__button {
     min-height: 36px;
     margin-right: calc(-1 * var(--space-2));
     margin-left: 0;
   }
 
-  .product-page__mobile-meta .sku-copy__button:active {
+  .product-page__mobile-meta .copy__button:active {
     background: var(--color-tint);
   }
 

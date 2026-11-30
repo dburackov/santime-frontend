@@ -77,7 +77,9 @@ export function SearchableSelect({
       close();
     }
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') close();
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      close();
     }
     document.addEventListener('mousedown', handlePointerDown);
     document.addEventListener('keydown', handleKeyDown);

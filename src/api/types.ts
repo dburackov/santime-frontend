@@ -450,7 +450,7 @@ export interface ProductImageAltRequest {
 
 // ---- Заказы ----
 
-export type OrderStatus = 'NEW' | 'CONFIRMED' | 'DELIVERED' | 'CANCELLED';
+export type OrderStatus = 'NEW' | 'CONFIRMED' | 'READY' | 'DELIVERED' | 'CANCELLED';
 
 export interface OrderItemRequest {
   productVariantId: number;
@@ -477,14 +477,30 @@ export interface OrderRequest {
 
 export interface OrderItemResponse {
   id: number;
-  productVariantId: number;
+  productVariantId: number | null;
   productName: string;
   sku: string;
   price: number;
   quantity: number;
+  image?: ProductImageResponse | null;
 }
 
-/** Правка заказа оператором: контакты, доставка и статус. Состав и суммы не меняются. */
+type AdminOrderItemEdit = { quantity: number } & (
+  { id: number; productVariantId?: never } | { productVariantId: number; id?: never }
+);
+
+export interface AdminOrderComposition {
+  revision: string;
+  items: AdminOrderItemEdit[];
+  expectedTotal?: number;
+}
+
+export interface AdminOrderPromoPreview {
+  code: string;
+  subtotal: number;
+  discountAmount: number;
+  totalPrice: number;
+}
 export interface AdminOrderUpdateRequest {
   firstName: string;
   lastName?: string | null;
@@ -497,6 +513,13 @@ export interface AdminOrderUpdateRequest {
   deliveryMethod: string;
   comment?: string | null;
   status: OrderStatus;
+  composition?: AdminOrderComposition;
+  promoChange?: {
+    itemsRevision: string;
+    expectedCode: string | null;
+    code: string | null;
+    expectedTotal: number;
+  };
 }
 
 export interface OrderResponse {
@@ -521,6 +544,7 @@ export interface OrderResponse {
   totalPrice: number;
   createdAt: string;
   items: OrderItemResponse[];
+  itemsRevision: string;
 }
 
 // ---- Промокоды ----

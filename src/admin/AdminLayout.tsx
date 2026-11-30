@@ -75,7 +75,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         </nav>
       </header>
 
-      <main className={pathname === '/admin/products' ? undefined : 'container'}>{children}</main>
+      <main className={pathname === '/admin/products' || pathname === '/admin/orders' ? undefined : 'container'}>{children}</main>
     </div>
   );
 }
