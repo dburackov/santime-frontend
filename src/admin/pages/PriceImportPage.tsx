@@ -30,9 +30,9 @@ export function PriceImportPage() {
     <div className="admin-page price-import">
       <h1>Прайс-лист</h1>
       <p className="price-import__intro">
-        Загрузите файл поставщика в формате .xlsx. Цены берутся из колонки «РРЦ» и проставляются товарам с
-        совпадающим артикулом. Позиции с нулевой ценой снимаются с продажи, вернувшаяся цена возвращает их
-        обратно. Артикулы, которых нет в каталоге, пропускаются.
+        Загрузите файл поставщика в формате .xlsx. Для совпадающих артикулов импорт обновляет остаток из
+        колонки F и цену из колонки G. При нулевой цене сохраняется прежняя цена. Когда скрытый товар снова
+        в наличии, его карточка возвращается на витрину.
       </p>
 
       {formError(mutation.error) && <div className="admin-banner-error">{formError(mutation.error)}</div>}
@@ -57,15 +57,15 @@ export function PriceImportPage() {
               <dd className="mono-num">{summary.updated}</dd>
             </div>
             <div>
-              <dt>Возвращено в продажу</dt>
+              <dt>Обновлено остатков</dt>
+              <dd className="mono-num">{summary.stockUpdated}</dd>
+            </div>
+            <div>
+              <dt>Возвращено на витрину</dt>
               <dd className="mono-num">{summary.activated}</dd>
             </div>
             <div>
-              <dt>Снято с продажи</dt>
-              <dd className="mono-num">{summary.deactivated}</dd>
-            </div>
-            <div>
-              <dt>Цена не изменилась</dt>
+              <dt>Без изменений</dt>
               <dd className="mono-num">{summary.unchanged}</dd>
             </div>
           </dl>

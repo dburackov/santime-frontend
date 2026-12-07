@@ -654,4 +654,5 @@ export interface PriceImportResponse {
   unchanged: number;
   activated: number;
   deactivated: number;
+  stockUpdated: number;
 }
