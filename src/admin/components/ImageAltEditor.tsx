@@ -27,6 +27,7 @@ export function ImageAltEditor({ image, onSave, onClose, onSaved }: ImageAltEdit
   return (
     <Modal
       open
+      portal
       onClose={onClose}
       title="Alt-текст"
       footer={

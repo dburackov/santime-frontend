@@ -199,6 +199,11 @@ export interface CategoryResponse {
   updatedAt: string;
 }
 
+export interface CategoryProductCountResponse {
+  categoryId: number;
+  count: number;
+}
+
 export interface CategoryRequest {
   name: string;
   slug: string;
@@ -393,9 +398,10 @@ export interface ProductVariantRequest {
   warrantyYears?: number | null;
 }
 
-/** Правка позиции. Категории нет: она задаётся при создании и не меняется. */
-/** Правка позиции: полей модели здесь нет, они правятся у группы. */
-export type ProductVariantUpdateRequest = Omit<ProductVariantRequest, 'groupName' | 'categoryId' | 'brandId' | 'description' | 'warrantyYears'>;
+export type ProductVariantUpdateRequest = Omit<ProductVariantRequest,
+  'groupName' | 'categoryId' | 'brandId' | 'description' | 'warrantyYears'> & {
+  group?: { id: number; fields: ProductGroupRequest };
+};
 
 /** Новое исполнение: непереданное копируется с исходной позиции. */
 export type ProductVariantSiblingRequest = Omit<ProductVariantRequest, 'groupName' | 'categoryId' | 'brandId' | 'description' | 'warrantyYears'>;
@@ -442,6 +448,7 @@ export interface ProductImageAdminResponse {
   sortOrder: number;
   altText: string | null;
   originalUrl: string;
+  thumbnailUrl?: string;
 }
 
 export interface ProductImageAltRequest {

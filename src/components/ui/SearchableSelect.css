@@ -134,7 +134,16 @@
   color: var(--color-slate);
 }
 
-.searchable-select__clear {
+.searchable-select__panel--with-action {
+  max-height: var(--select-available-height);
+}
+
+.searchable-select__panel-action {
+  flex-shrink: 0;
+}
+
+.searchable-select__clear,
+.searchable-select__panel-action {
   width: 100%;
   padding: 8px 12px;
   border: none;
@@ -147,6 +156,7 @@
   text-align: center;
 }
 
-.searchable-select__clear:hover {
+.searchable-select__clear:hover,
+.searchable-select__panel-action:hover {
   background: var(--color-bg);
 }

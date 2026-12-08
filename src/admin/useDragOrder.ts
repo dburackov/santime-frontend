@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 
 /**
@@ -19,7 +19,9 @@ export function useDragOrder<T>(
   const [local, setLocal] = useState<{ serverKey: string; order: number[] } | null>(null);
   const [draggingId, setDraggingId] = useState<number | null>(null);
   const nodesRef = useRef(new Map<number, HTMLElement>());
-  const orderRef = useRef<number[]>([]);
+  const cleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => () => cleanupRef.current?.(), []);
 
   const source = items ?? [];
   const serverIds = source.map(getId);
@@ -50,41 +52,69 @@ export function useDragOrder<T>(
 
   function handlePointerDown(id: number) {
     return (event: ReactPointerEvent<HTMLElement>) => {
-      if (event.button !== 0) return;
+      if (event.button !== 0 || !event.isPrimary || cleanupRef.current) return;
       event.preventDefault();
 
-      orderRef.current = order ?? serverIds;
-      setLocal({ serverKey, order: orderRef.current });
+      const pointerId = event.pointerId;
+      const initialOrder = order ?? serverIds;
+      let currentOrder = initialOrder;
+      setLocal({ serverKey, order: currentOrder });
       setDraggingId(id);
 
-      // Слушатели на window, а не на самой ручке: курсор во время перетаскивания уходит
-      // за её пределы (особенно в сетке фото), а pointer capture переживает не каждый ввод.
       function handleMove(moveEvent: PointerEvent) {
+        if (moveEvent.pointerId !== pointerId) return;
         const targetId = closestId(moveEvent.clientX, moveEvent.clientY);
         if (targetId === null || targetId === id) return;
 
-        const next = [...orderRef.current];
-        const from = next.indexOf(id);
-        const to = next.indexOf(targetId);
+        const from = currentOrder.indexOf(id);
+        const to = currentOrder.indexOf(targetId);
         if (from === -1 || to === -1) return;
+        const next = [...currentOrder];
         next.splice(to, 0, ...next.splice(from, 1));
-        orderRef.current = next;
+        currentOrder = next;
         setLocal({ serverKey, order: next });
       }
 
-      function handleUp() {
+      function cleanup() {
         window.removeEventListener('pointermove', handleMove);
         window.removeEventListener('pointerup', handleUp);
-        window.removeEventListener('pointercancel', handleUp);
+        window.removeEventListener('pointercancel', handleCancel);
+        window.removeEventListener('blur', cancel);
+        window.removeEventListener('keydown', handleKeyDown, true);
+        cleanupRef.current = null;
+      }
+
+      function handleUp(upEvent: PointerEvent) {
+        if (upEvent.pointerId !== pointerId) return;
+        cleanup();
         setDraggingId(null);
-        if (orderRef.current.join(',') !== serverKey) {
-          onReorder(orderRef.current);
+        if (currentOrder.some((value, index) => value !== initialOrder[index])) {
+          onReorder(currentOrder);
         }
       }
 
+      function cancel() {
+        cleanup();
+        setDraggingId(null);
+        setLocal(order ? { serverKey, order } : null);
+      }
+
+      function handleCancel(cancelEvent: PointerEvent) {
+        if (cancelEvent.pointerId === pointerId) cancel();
+      }
+
+      function handleKeyDown(keyEvent: KeyboardEvent) {
+        if (keyEvent.key !== 'Escape') return;
+        keyEvent.preventDefault();
+        cancel();
+      }
+
+      cleanupRef.current = cleanup;
       window.addEventListener('pointermove', handleMove);
       window.addEventListener('pointerup', handleUp);
-      window.addEventListener('pointercancel', handleUp);
+      window.addEventListener('pointercancel', handleCancel);
+      window.addEventListener('blur', cancel);
+      window.addEventListener('keydown', handleKeyDown, true);
     };
   }
 

@@ -11,22 +11,23 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   children: ReactNode;
+  headerAction?: ReactNode;
   footer?: ReactNode;
   /** wide — для форм в две колонки, чтобы не скроллить длинный список полей. */
-  size?: 'default' | 'wide';
+  size?: 'default' | 'wide' | 'full';
   placement?: 'center' | 'right' | 'adjacent';
   portal?: boolean;
 }
 
-export function Modal({ open, onClose, title, children, footer, size = 'default', placement = 'center', portal = false }: ModalProps) {
+export function Modal({ open, onClose, title, children, headerAction, footer, size = 'default', placement = 'center', portal = false }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key !== 'Escape') return;
-      const dialogs = document.querySelectorAll('.admin-modal__dialog');
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
       if (dialogs.item(dialogs.length - 1) === dialogRef.current) onClose();
     }
     window.addEventListener('keydown', handleKeyDown);
@@ -60,9 +61,10 @@ export function Modal({ open, onClose, title, children, footer, size = 'default'
     // Панель SearchableSelect с портала живёт вне диалога, но её события всплывают
     // сюда по React-дереву. Пока фокус там, ловушка не вмешивается.
     if (document.activeElement?.closest('.admin-modal__dialog') !== dialogRef.current) return;
-    const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
-    );
+    const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(
+      'button, input, select, textarea, [href], [tabindex]',
+    )).filter((element) => element.tabIndex >= 0 && !element.matches(':disabled') &&
+      !element.closest('[inert]') && element.getClientRects().length > 0);
     if (focusable.length === 0) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
@@ -82,7 +84,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'default'
       <div className="admin-modal__backdrop" onClick={onClose} />
       <div
         ref={dialogRef}
-        className={`admin-modal__dialog${size === 'wide' ? ' admin-modal__dialog--wide' : ''}`}
+        className={`admin-modal__dialog${size === 'default' ? '' : ` admin-modal__dialog--${size}`}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -91,6 +93,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'default'
       >
         <div className="admin-modal__header">
           <h2>{title}</h2>
+          {headerAction && <div className="admin-modal__header-action">{headerAction}</div>}
           <button
             type="button"
             className="admin-modal__close touch-target"

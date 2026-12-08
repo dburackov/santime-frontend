@@ -41,7 +41,7 @@ export function ProductTransferModal({ target, onCreate, onConfigure, onClose }:
   const client = useQueryClient();
   const candidates = useQuery({
     queryKey: ['admin-product-groups', 'transfer', target.categoryId, search, page],
-    queryFn: () => listProductGroups({ categoryId: target.categoryId, search, page, size: 10 }),
+    queryFn: () => listProductGroups({ categoryId: target.categoryId, search, page, size: 10, includeImages: false }),
     enabled: step === 'search' && target.axes.length > 0,
   });
   const source = useQuery({

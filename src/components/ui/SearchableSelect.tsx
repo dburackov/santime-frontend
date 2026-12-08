@@ -30,6 +30,7 @@ interface SearchableSelectProps {
   /** Пункт "не выбрано" в одиночном списке — скрыть, если значение всегда должно быть выбрано. */
   allowClear?: boolean;
   ariaLabel?: string;
+  panelAction?: { label: string; onClick: () => void };
   id?: string;
   /** Открывать панель в портале (document.body) с фиксированным позиционированием —
    * чтобы её не обрезал overflow:auto у контейнера-предка (например, тело модалки). */
@@ -49,6 +50,7 @@ export function SearchableSelect({
   clearLabel = placeholder,
   allowClear = true,
   ariaLabel,
+  panelAction,
   id,
   portal = false,
 }: SearchableSelectProps) {
@@ -195,7 +197,7 @@ export function SearchableSelect({
 
   const panel = open && (
         <div
-          className={`searchable-select__panel ${portal ? 'searchable-select__panel--portal' : ''} ${openUp ? 'searchable-select__panel--up' : ''}`}
+          className={`searchable-select__panel ${portal ? 'searchable-select__panel--portal' : ''} ${openUp ? 'searchable-select__panel--up' : ''}${panelAction ? ' searchable-select__panel--with-action' : ''}`}
           data-select-id={id}
           ref={panelRef}
           style={portal ? (panelStyle ?? { top: 0, left: 0, visibility: 'hidden' }) : undefined}
@@ -237,6 +239,15 @@ export function SearchableSelect({
               </label>
             ))}
           </div>
+          {panelAction && (
+            <button type="button" className="searchable-select__panel-action" onClick={() => {
+              close();
+              triggerRef.current?.focus({ preventScroll: true });
+              panelAction.onClick();
+            }}>
+              {panelAction.label}
+            </button>
+          )}
           {multiple && selectedLabels.length > 0 && (
             <button type="button" className="searchable-select__clear" onClick={() => onChange([])}>
               Очистить выбор

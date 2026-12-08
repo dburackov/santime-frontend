@@ -1,0 +1,30 @@
+.attribute-options-editor__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-4);
+}
+
+.admin-table-wrap.attribute-options-editor__table-wrap {
+  overflow-x: auto;
+}
+
+.attribute-options-editor__table {
+  min-width: 16rem;
+}
+
+.attribute-options-editor__col--grip {
+  width: calc(3 * var(--space-4));
+}
+
+.attribute-options-editor__col--id {
+  width: calc(2 * var(--space-4) + 6ch);
+}
+
+.attribute-options-editor__col--actions {
+  width: calc(2 * var(--space-4) + 3 * var(--space-2));
+}
+
+.attribute-options-editor__table th:last-child,
+.attribute-options-editor__table td:last-child {
+  padding-inline: var(--space-2);
+}

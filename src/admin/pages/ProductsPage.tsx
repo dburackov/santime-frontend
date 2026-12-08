@@ -1,10 +1,10 @@
 'use client';
 
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import '@/admin/admin.css';
 import '@/components/filters/Filters.css';
 import './ProductsPage.css';
@@ -17,17 +17,18 @@ import {
   updateProductGroup,
   replaceProductGroupAxes,
   listCategories,
+  listCategoryProductCounts,
   listBrands,
   listCategoryAttributes,
   listAttributeOptions,
+  uploadVariantImage,
+  uploadGroupImage,
 } from '@/api/admin';
 import type {
   AttributeOptionResponse,
   AttributeValue,
-  BrandResponse,
   ExternalProductResponse,
   CategoryAttributeResponse,
-  CategoryResponse,
   ProductGroupAxisRequest,
   ProductGroupRequest,
   ProductGroupRowResponse,
@@ -35,7 +36,11 @@ import type {
   ProductVariantSiblingRequest,
   ProductVariantUpdateRequest,
 } from '@/api/types';
+import { AttributeOptionsEditor } from '@/admin/components/AttributeOptionsEditor';
 import { ProductTransferModal } from '@/admin/components/ProductTransferModal';
+import { useProductPhotoDrafts } from '@/admin/components/useProductPhotoDrafts';
+import { ProductImagesEditor } from '@/admin/components/ProductImagesEditor';
+import { AdminLoading } from '@/admin/components/AdminLoading';
 import { Modal } from '@/admin/components/Modal';
 import { ConfirmDialog } from '@/admin/components/ConfirmDialog';
 import { SlugField } from '@/admin/components/SlugField';
@@ -49,8 +54,9 @@ import { CurrencySymbol } from '@/components/ui/CurrencySymbol';
 import { fieldError, formError } from '@/admin/formErrors';
 import { groupTitle } from '@/admin/productGroupTitle';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { PlusIcon, EditIcon, TrashIcon } from '@/components/ui/icons';
+import { ArrowRightIcon, PlusIcon, SettingsIcon, TrashIcon } from '@/components/ui/icons';
 import { formatPrice } from '@/utils/price';
+import { formatOrderCreatedAt } from '@/utils/orderLabels';
 import { blurOnWheel } from '@/utils/numberInput';
 
 const PAGE_SIZE = 20;
@@ -78,11 +84,21 @@ const EMPTY_FORM: FormState = {
   active: true, categoryId: '', attributes: {},
 };
 
-/**
- * Остальные поля модели задаются только при её создании — дальше их правит форма модели.
- * Отдельным состоянием, чтобы они не могли утечь в запрос правки позиции.
- */
-const EMPTY_NEW_GROUP = { name: '', brandId: '', description: '', warrantyYears: '' };
+const EMPTY_GROUP_FORM = { name: '', brandId: '', description: '', warrantyYears: '' };
+
+function groupToForm(group: ProductGroupRowResponse) {
+  return {
+    name: group.name ?? '',
+    brandId: group.brandId?.toString() ?? '',
+    description: group.description ?? '',
+    warrantyYears: group.warrantyYears?.toString() ?? '',
+  };
+}
+
+function sameGroupForm(a: typeof EMPTY_GROUP_FORM, b: typeof EMPTY_GROUP_FORM) {
+  return a.name === b.name && a.brandId === b.brandId &&
+    a.description === b.description && a.warrantyYears === b.warrantyYears;
+}
 
 /** Незаполненное поле и отсутствующий ключ — одно и то же, иначе форма «грязная» сразу после открытия. */
 function sameAttributes(a: Record<string, string>, b: Record<string, string>): boolean {
@@ -120,13 +136,17 @@ type FormMode =
 export function ProductsPage() {
   const queryClient = useQueryClient();
   const { data: categories } = useQuery({ queryKey: ['admin-categories'], queryFn: () => listCategories() });
+  const { data: counts } = useQuery({
+    queryKey: ['admin-category-product-counts'],
+    queryFn: listCategoryProductCounts,
+  });
   const { data: brands } = useQuery({ queryKey: ['admin-brands'], queryFn: listBrands });
 
   const router = useRouter();
   const pathname = usePathname() ?? '';
   const query = (useSearchParams() ?? new URLSearchParams()).toString();
 
-  // Фильтры живут в URL, чтобы переживать refresh и возврат со страницы фото.
+  // Фильтры живут в URL, чтобы сохраняться после обновления страницы.
   const searchParams = new URLSearchParams(query);
   const categoryFilter = searchParams.get('categoryId') ?? '';
   const search = searchParams.get('search') ?? '';
@@ -183,43 +203,51 @@ export function ProductsPage() {
         search: search || undefined,
         page,
         size: PAGE_SIZE,
+        includeImages: false,
       }),
     enabled: hasFilter,
   });
 
   const [mode, setMode] = useState<FormMode>({ kind: 'create' });
   const [modalOpen, setModalOpen] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const photos = useProductPhotoDrafts();
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
-  const [newGroup, setNewGroup] = useState(EMPTY_NEW_GROUP);
+  const [groupForm, setGroupForm] = useState(EMPTY_GROUP_FORM);
   const [deleteTarget, setDeleteTarget] = useState<ProductVariantResponse | null>(null);
   const [closeConfirmOpen, setCloseConfirmOpen] = useState(false);
   // Снимок на момент открытия: по нему решаем, есть ли что терять при закрытии.
   const [initialForm, setInitialForm] = useState<FormState>(EMPTY_FORM);
-  const [initialNewGroup, setInitialNewGroup] = useState(EMPTY_NEW_GROUP);
+  const [initialGroupForm, setInitialGroupForm] = useState(EMPTY_GROUP_FORM);
   const [addTarget, setAddTarget] = useState<ProductGroupRowResponse | null>(null);
   const [groupTarget, setGroupTarget] = useState<ProductGroupRowResponse | null>(null);
+  const [optionTarget, setOptionTarget] = useState<CategoryAttributeResponse | null>(null);
 
   // Набор атрибутов определяется категорией формы, а не фильтром списка.
   const formCategoryId = form.categoryId ? Number(form.categoryId) : undefined;
 
-  const { data: bindings } = useQuery({
+  const {
+    data: bindings,
+    isLoading: bindingsLoading,
+    isError: bindingsError,
+    refetch: refetchBindings,
+  } = useQuery({
     queryKey: ['admin-category-attributes', formCategoryId],
     queryFn: () => listCategoryAttributes(formCategoryId!),
-    enabled: formCategoryId !== undefined,
+    enabled: modalOpen && formCategoryId !== undefined,
   });
 
   const optionAttributeIds = bindings?.filter((b) => b.attributeType === 'OPTION').map((b) => b.attributeId) ?? [];
 
-  const { data: optionsByAttributeId } = useQuery({
-    queryKey: ['admin-attribute-options-bulk', optionAttributeIds],
-    queryFn: async () => {
-      const entries = await Promise.all(
-        optionAttributeIds.map(async (id) => [id, await listAttributeOptions(id)] as const),
-      );
-      return Object.fromEntries(entries) as Record<number, AttributeOptionResponse[]>;
-    },
-    enabled: optionAttributeIds.length > 0,
+  const optionQueries = useQueries({
+    queries: optionAttributeIds.map((id) => ({
+      queryKey: ['admin-attribute-options', id],
+      queryFn: () => listAttributeOptions(id),
+      enabled: modalOpen,
+    })),
   });
+  const optionsByAttributeId = new Map(optionAttributeIds.map((id, index) => [id, optionQueries[index].data]));
 
   // Оси берутся из строки списка — догружать их отдельным запросом не нужно.
   const axisSlugs = (mode.kind === 'create' ? [] : mode.group.axes).map((axis) => axis.attributeSlug);
@@ -228,17 +256,51 @@ export function ProductsPage() {
     return queryClient.invalidateQueries({ queryKey: ['admin-product-groups'] });
   }
 
-  const createMutation = useMutation({ mutationFn: createVariant, onSuccess: invalidate });
+  function invalidateGroup(groupId: number) {
+    return Promise.all([
+      invalidate(),
+      queryClient.invalidateQueries({ queryKey: ['admin-product-group', groupId] }),
+      queryClient.invalidateQueries({ queryKey: ['admin-products-all'] }),
+    ]);
+  }
+
+  function updateOptionInForm(previous: string | null, next: string | null) {
+    if (!optionTarget) return;
+    const slug = optionTarget.attributeSlug;
+    function apply(current: FormState) {
+      if (previous !== null && current.attributes[slug] !== previous) return current;
+      return { ...current, attributes: { ...current.attributes, [slug]: next ?? '' } };
+    }
+
+    setForm(apply);
+    if (previous !== null && next !== null && previous !== next) {
+      setInitialForm(apply);
+      void invalidate();
+    }
+  }
+
+  function invalidateProductCounts() {
+    return Promise.all([
+      invalidate(),
+      queryClient.invalidateQueries({ queryKey: ['admin-category-product-counts'] }),
+    ]);
+  }
+
+  const createMutation = useMutation({ mutationFn: createVariant, onSuccess: invalidateProductCounts });
   const siblingMutation = useMutation({
     mutationFn: (vars: { sourceId: number; body: ProductVariantSiblingRequest }) =>
       createVariantSibling(vars.sourceId, vars.body),
-    onSuccess: invalidate,
+    onSuccess: invalidateProductCounts,
   });
   const updateMutation = useMutation({
     mutationFn: (vars: { id: number; body: ProductVariantUpdateRequest }) => updateVariant(vars.id, vars.body),
-    onSuccess: invalidate,
+    onSuccess: (saved, { body }) => body.group ? invalidateGroup(saved.groupId) : invalidate(),
   });
-  const deleteMutation = useMutation({ mutationFn: deleteVariant, onSuccess: invalidate });
+  const groupFieldsMutation = useMutation({
+    mutationFn: (vars: { id: number; body: ProductGroupRequest }) => updateProductGroup(vars.id, vars.body),
+    onSuccess: (saved) => invalidateGroup(saved.id),
+  });
+  const deleteMutation = useMutation({ mutationFn: deleteVariant, onSuccess: invalidateProductCounts });
 
   function attributesToForm(source: Record<string, AttributeValue>): Record<string, string> {
     const result: Record<string, string> = {};
@@ -248,11 +310,16 @@ export function ProductsPage() {
     return result;
   }
 
-  function openForm(nextForm: FormState, nextGroup = EMPTY_NEW_GROUP) {
+  function openForm(nextForm: FormState, nextGroup = EMPTY_GROUP_FORM) {
+    setPhotoError(null);
+    createMutation.reset();
+    siblingMutation.reset();
+    updateMutation.reset();
+    groupFieldsMutation.reset();
     setForm(nextForm);
-    setNewGroup(nextGroup);
+    setGroupForm(nextGroup);
     setInitialForm(nextForm);
-    setInitialNewGroup(nextGroup);
+    setInitialGroupForm(nextGroup);
     setModalOpen(true);
   }
 
@@ -274,7 +341,7 @@ export function ProductsPage() {
       active: variant.active,
       categoryId: variant.categoryId.toString(),
       attributes: attributesToForm(variant.attributes),
-    });
+    }, groupToForm(group));
   }
 
   /**
@@ -297,7 +364,7 @@ export function ProductsPage() {
       active: source.active,
       categoryId: source.categoryId.toString(),
       attributes: attributesToForm(source.attributes),
-    });
+    }, groupToForm(group));
   }
 
   /**
@@ -313,7 +380,7 @@ export function ProductsPage() {
       attributes: { ...f.attributes, ...attributesToForm(data.attributes) },
     }));
     if (mode.kind === 'create') {
-      setNewGroup((g) => ({
+      setGroupForm((g) => ({
         ...g,
         brandId: data.brandId !== null ? data.brandId.toString() : g.brandId,
         description: data.description,
@@ -328,13 +395,11 @@ export function ProductsPage() {
    */
   function requestClose() {
     // Esc долетает и до формы, и до подтверждения: без guard'а второе открывалось бы заново.
-    if (closeConfirmOpen) return;
+    if (closeConfirmOpen || saveStatus) return;
     const changed =
+      photos.drafts.length > 0 ||
       !sameForm(form, initialForm) ||
-      newGroup.name !== initialNewGroup.name ||
-      newGroup.brandId !== initialNewGroup.brandId ||
-      newGroup.description !== initialNewGroup.description ||
-      newGroup.warrantyYears !== initialNewGroup.warrantyYears;
+      !sameGroupForm(groupForm, initialGroupForm);
     if (!changed) {
       setModalOpen(false);
       return;
@@ -343,6 +408,7 @@ export function ProductsPage() {
   }
 
   function discardAndClose() {
+    photos.clear();
     setCloseConfirmOpen(false);
     setModalOpen(false);
   }
@@ -359,8 +425,13 @@ export function ProductsPage() {
     return attributes;
   }
 
-  function handleSubmit(e: FormEvent) {
+  const variantChanged = !sameForm(form, initialForm);
+  const savesVariant = mode.kind !== 'edit' || variantChanged;
+  const canSave = Boolean(formCategoryId) && (!savesVariant || bindings !== undefined);
+
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (saveStatus || !canSave) return;
 
     const common = {
       name: form.name,
@@ -374,30 +445,132 @@ export function ProductsPage() {
       attributes: collectAttributes(),
     };
 
-    const saved =
-      mode.kind === 'sibling'
-        ? siblingMutation.mutateAsync({ sourceId: mode.source.id, body: common })
-        : mode.kind === 'edit'
-          ? updateMutation.mutateAsync({ id: mode.variant.id, body: common })
+    setSaveStatus('Сохранение товара…');
+    setPhotoError(null);
+    try {
+      const fields: ProductGroupRequest = {
+        name: groupForm.name.trim(),
+        brandId: groupForm.brandId ? Number(groupForm.brandId) : null,
+        description: groupForm.description || null,
+        warrantyYears: groupForm.warrantyYears ? Number(groupForm.warrantyYears) : null,
+      };
+      let saved: ProductVariantResponse;
+      if (mode.kind === 'edit') {
+        updateMutation.reset();
+        groupFieldsMutation.reset();
+        const groupChanged = !sameGroupForm(groupForm, initialGroupForm);
+        if (variantChanged) {
+          const updated = await updateMutation.mutateAsync({
+            id: mode.variant.id,
+            body: groupChanged ? { ...common, group: { id: mode.group.id, fields } } : common,
+          }).catch(() => null);
+          if (!updated) return;
+          saved = updated;
+        } else if (groupChanged) {
+          const updated = await groupFieldsMutation.mutateAsync({ id: mode.group.id, body: fields }).catch(() => null);
+          if (!updated) return;
+          saved = {
+            ...mode.variant,
+            brandId: updated.brandId,
+            description: updated.description,
+            warrantyYears: updated.warrantyYears,
+          };
+        } else {
+          saved = mode.variant;
+        }
+      } else {
+        const creating = mode.kind === 'sibling'
+          ? siblingMutation.mutateAsync({ sourceId: mode.source.id, body: common })
           : createMutation.mutateAsync({
               ...common,
-              groupName: newGroup.name.trim() || null,
+              groupName: fields.name || null,
               categoryId: Number(form.categoryId),
-              brandId: newGroup.brandId ? Number(newGroup.brandId) : null,
-              description: newGroup.description || null,
-              warrantyYears: newGroup.warrantyYears ? Number(newGroup.warrantyYears) : null,
+              brandId: fields.brandId,
+              description: fields.description,
+              warrantyYears: fields.warrantyYears,
             });
+        const created = await creating.catch(() => null);
+        if (!created) return;
+        saved = created;
+      }
 
-    saved.then(() => setModalOpen(false)).catch(() => {});
+      if (photos.drafts.length > 0) {
+        const group = mode.kind === 'create'
+          ? {
+              id: saved.groupId,
+              name: groupForm.name.trim() || null,
+              brandId: saved.brandId,
+              categoryId: saved.categoryId,
+              description: saved.description,
+              warrantyYears: saved.warrantyYears,
+              variantTotal: 1,
+              axes: [],
+              variants: [saved],
+            }
+          : mode.kind === 'edit' ? {
+              ...mode.group,
+              name: fields.name || null,
+              brandId: saved.brandId,
+              description: saved.description,
+              warrantyYears: saved.warrantyYears,
+            } : mode.group;
+        setMode({ kind: 'edit', group, variant: saved });
+        setInitialForm(form);
+        setInitialGroupForm(groupForm);
+        try {
+          for (const [index, draft] of photos.drafts.entries()) {
+            setSaveStatus(`Загрузка фото ${index + 1} из ${photos.drafts.length}…`);
+            try {
+              if (draft.section === 'variant') await uploadVariantImage(saved.id, draft.file);
+              else await uploadGroupImage(saved.groupId, draft.file);
+            } catch (error) {
+              setPhotoError(`Не удалось загрузить «${draft.file.name}». ${formError(error) ?? ''}`.trim());
+              return;
+            }
+            photos.remove(draft.image.id);
+          }
+        } finally {
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ['admin-variant-images', saved.id] }),
+            queryClient.invalidateQueries({ queryKey: ['admin-group-images', saved.groupId] }),
+          ]);
+        }
+      }
+      setModalOpen(false);
+    } finally {
+      setSaveStatus(null);
+    }
   }
 
   const activeMutation =
     mode.kind === 'sibling' ? siblingMutation : mode.kind === 'edit' ? updateMutation : createMutation;
 
+  const saveError = formError(activeMutation.error ?? groupFieldsMutation.error);
+  const groupNameError = mode.kind === 'create'
+    ? fieldError(createMutation.error, 'groupName')
+    : fieldError(groupFieldsMutation.error, 'name') ?? fieldError(updateMutation.error, 'group.fields.name');
+  const warrantyError = mode.kind === 'create'
+    ? fieldError(createMutation.error, 'warrantyYears')
+    : fieldError(groupFieldsMutation.error, 'warrantyYears') ?? fieldError(updateMutation.error, 'group.fields.warrantyYears');
+
   const modalTitle =
     mode.kind === 'sibling' ? 'Новое исполнение' : mode.kind === 'edit' ? 'Редактировать товар' : 'Новый товар';
 
   const brandNames = new Map(brands?.map((brand) => [brand.id, brand.name]));
+  const countsByCategory = new Map(counts?.map(({ categoryId, count }) => [categoryId, count]));
+  const totalCount = counts?.reduce((total, { count }) => total + count, 0);
+  const categoryOptions = [
+    { value: '', label: 'Все категории', count: totalCount },
+    ...(categories?.map((category) => ({
+      value: String(category.id),
+      label: category.name,
+      count: countsByCategory.get(category.id),
+    })) ?? []),
+  ].map((option) => ({
+    ...option,
+    summaryLabel: option.count === undefined ? option.label : `${option.label} (${option.count})`,
+  }));
+  const selectedCategory = categoryOptions.find(({ value }) => value === categoryFilter);
 
   return (
     <div className="admin-page products-page">
@@ -408,8 +581,8 @@ export function ProductsPage() {
             <div className="admin-form-field">
               <Select
                 id="product-category-filter"
-                ariaLabel="Категория"
-                options={[{ value: '', label: 'Все категории' }, ...(categories?.map((c) => ({ value: String(c.id), label: c.name })) ?? [])]}
+                ariaLabel={selectedCategory ? `Категория: ${selectedCategory.summaryLabel}` : 'Категория'}
+                options={categoryOptions}
                 value={categoryFilter}
                 onChange={(value) => updateParams({ categoryId: value })}
               />
@@ -441,16 +614,17 @@ export function ProductsPage() {
         {hasFilter && isError && <ErrorState description="Не удалось загрузить товары." onRetry={refetch} />}
 
         {hasFilter && !isError && (
-          <div className="admin-table-wrap">
-            <table className="admin-table products-page__table">
+          <div className="admin-table-wrap products-page__table-wrap">
+            <table className="admin-table products-page__table" aria-busy={isLoading}>
               <colgroup>
                 <col className="products-page__col--id" />
-                <col className="products-page__col--name" />
+                <col />
                 <col className="products-page__col--sku" />
                 <col className="products-page__col--price" />
                 <col className="products-page__col--stock" />
                 <col className="products-page__col--status" />
                 <col className="products-page__col--brand" />
+                <col className="products-page__col--updated" />
                 <col className="products-page__col--actions" />
               </colgroup>
               <thead>
@@ -462,23 +636,36 @@ export function ProductsPage() {
                   <th>Остаток</th>
                   <th>Статус</th>
                   <th>Бренд</th>
+                  <th>Обновлён</th>
                   <th />
                 </tr>
               </thead>
               <tbody>
+                {isLoading && <tr><td colSpan={9}><AdminLoading label="Загрузка товаров…" /></td></tr>}
                 {pageData?.content.map((group) => (
                   <Fragment key={group.id}>
                     <tr className="products-page__group-row">
                       <td className="mono-num">{group.id}</td>
-                      <td colSpan={7}>
+                      <td colSpan={8}>
                         <div className="products-page__group-head">
                           {group.name && <span className="products-page__group-title">{group.name}</span>}
-                          <span className="products-page__group-meta">{shownCount(group)}</span>
-                          {group.axes.length > 0 && (
-                            <span className="products-page__group-meta">
-                              различает: {group.axes.map((axis) => axis.attributeName).join(', ')}
-                            </span>
-                          )}
+                          <div className="products-page__group-details">
+                            <span className="products-page__group-meta">{shownCount(group)}</span>
+                            {group.axes.length > 0 && (
+                              <span className="products-page__group-meta">
+                                различает: {group.axes.map((axis) => axis.attributeName).join(', ')}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              className="admin-table__icon-btn products-page__group-settings"
+                              onClick={() => setGroupTarget(group)}
+                              aria-label="Настроить различия исполнений"
+                              title="Настроить различия исполнений"
+                            >
+                              <SettingsIcon width={16} height={16} />
+                            </button>
+                          </div>
                           {group.axes.length === 0 && group.variantTotal > 1 && (
                             <span className="admin-form-error">оси не заданы</span>
                           )}
@@ -490,25 +677,26 @@ export function ProductsPage() {
                             >
                               Добавить исполнение
                             </button>
-                            <Link
-                              href={`/admin/products/groups/${group.id}/images`}
-                              className="admin-table__link-btn"
-                            >
-                              Фото
-                            </Link>
-                            <button
-                              type="button"
-                              className="admin-table__link-btn"
-                              onClick={() => setGroupTarget(group)}
-                            >
-                              Редактировать
-                            </button>
                           </div>
                         </div>
                       </td>
                     </tr>
                     {group.variants.map((variant) => (
-                      <tr key={variant.id}>
+                      <tr
+                        key={variant.id}
+                        className="products-page__variant-row"
+                        tabIndex={0}
+                        onKeyDown={(event) => {
+                          if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
+                          event.preventDefault();
+                          openEdit(group, variant);
+                        }}
+                        onClick={(event) => {
+                          if (event.target instanceof Element && event.target.closest('button, a')) return;
+                          if (window.getSelection()?.isCollapsed === false) return;
+                          openEdit(group, variant);
+                        }}
+                      >
                         <td className="mono-num">{variant.id}</td>
                         <td>{variant.name}</td>
                         <td className="mono-num">{variant.sku}</td>
@@ -520,19 +708,11 @@ export function ProductsPage() {
                           </span>
                         </td>
                         <td>{(variant.brandId !== null && brandNames.get(variant.brandId)) || '—'}</td>
-                        <td>
+                        <td className="products-page__updated">
+                          <time className="mono-num" dateTime={variant.updatedAt}>{formatOrderCreatedAt(variant.updatedAt, 'short')}</time>
+                        </td>
+                        <td className="products-page__actions">
                           <div className="admin-table__actions">
-                            <Link href={`/admin/products/${variant.id}/images`} className="admin-table__link-btn">
-                              Фото
-                            </Link>
-                            <button
-                              type="button"
-                              className="admin-table__icon-btn"
-                              onClick={() => openEdit(group, variant)}
-                              aria-label="Редактировать"
-                            >
-                              <EditIcon width={16} height={16} />
-                            </button>
                             <button
                               type="button"
                               className="admin-table__icon-btn admin-table__icon-btn--danger"
@@ -562,47 +742,50 @@ export function ProductsPage() {
         open={modalOpen}
         onClose={requestClose}
         title={modalTitle}
-        size="wide"
+        size="full"
+        headerAction={mode.kind === 'edit' && (
+          <Link
+            href={`/product/${mode.variant.slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            prefetch={false}
+            className="products-page__storefront-link"
+          >
+            Посмотреть на витрине
+            <ArrowRightIcon width={14} height={14} />
+          </Link>
+        )}
         footer={
           <>
-            <Button variant="secondary" size="sm" onClick={requestClose}>
+            <Button variant="secondary" size="sm" onClick={requestClose} disabled={Boolean(saveStatus)}>
               Отмена
             </Button>
-            <Button size="sm" type="submit" form="product-variant-form" disabled={activeMutation.isPending || !form.categoryId}>
+            <Button size="sm" type="submit" form="product-variant-form" disabled={Boolean(saveStatus) || !canSave}>
               Сохранить
             </Button>
           </>
         }
       >
-        <form id="product-variant-form" className="admin-form products-page__form" onSubmit={handleSubmit}>
+        {saveStatus && (
+          <div className="products-page__saving">
+            <AdminLoading label={saveStatus} />
+          </div>
+        )}
+        <form id="product-variant-form" className="admin-form products-page__form" onSubmit={handleSubmit}
+          aria-busy={Boolean(saveStatus)} inert={Boolean(saveStatus)}>
           <div className="products-page__form-col">
-            {formError(activeMutation.error) && (
-              <div className="admin-banner-error">{formError(activeMutation.error)}</div>
-            )}
+            {saveError && <div className="admin-banner-error">{saveError}</div>}
 
             {mode.kind !== 'edit' && (
               <ExternalSourceField categoryId={form.categoryId} onFilled={applyExternal} />
             )}
 
-            {mode.kind === 'sibling' && (
-              <div className="admin-form-note">
-                Новое исполнение той же модели. Характеристики, цена и вес скопированы с первого
-                исполнения — поправьте различающую характеристику и заполните название, артикул и slug.
-              </div>
-            )}
-
-            {mode.kind === 'edit' && (
-              <div className="admin-form-note">
-                Категория, бренд, описание и то, какая характеристика различает исполнения, —
-                свойства модели целиком: правятся кнопкой «Редактировать» в её строке.
-              </div>
-            )}
-
             <div className="admin-form-field">
               <label htmlFor="product-name">Название<RequiredMark /></label>
-              <input
+              <textarea
                 id="product-name"
-                className="filter-text-input"
+                rows={2}
+                className="products-page__name"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                 required
@@ -709,40 +892,44 @@ export function ProductsPage() {
               Активен (виден в каталоге)
             </label>
 
-            {mode.kind === 'create' && (
+            {mode.kind !== 'sibling' && (
               <fieldset className="products-page__shared">
-                <legend>Общие характеристики</legend>
+                <legend>Общие характеристики группы</legend>
 
                 <div className="admin-form-field">
                   <label htmlFor="product-group-name">Название группы</label>
-                  <input id="product-group-name" className="filter-text-input" value={newGroup.name}
-                    maxLength={255} onChange={(e) => setNewGroup((g) => ({ ...g, name: e.target.value }))} />
-                  {fieldError(activeMutation.error, 'groupName') && (
-                    <span className="admin-form-error">{fieldError(activeMutation.error, 'groupName')}</span>
-                  )}
+                  <input id="product-group-name" className="filter-text-input" value={groupForm.name}
+                    maxLength={255} onChange={(e) => setGroupForm((g) => ({ ...g, name: e.target.value }))} />
+                  {groupNameError && <span className="admin-form-error">{groupNameError}</span>}
                 </div>
 
                 <div className="admin-form-row">
                   <div className="admin-form-field">
-                    <label htmlFor="product-category">Категория<RequiredMark /></label>
-                    <Select
-                      id="product-category"
-                      options={categories?.map((c) => ({ value: String(c.id), label: c.name })) ?? []}
-                      value={form.categoryId}
-                      onChange={(value) => setForm((f) => ({ ...f, categoryId: value, attributes: {} }))}
-                      placeholder="Выберите категорию"
-                      portal
-                      searchable
-                      searchPlaceholder="Поиск категории"
-                    />
+                    <label htmlFor="product-category">Категория{mode.kind === 'create' && <RequiredMark />}</label>
+                    {mode.kind === 'create' ? (
+                      <Select
+                        id="product-category"
+                        options={categories?.map((c) => ({ value: String(c.id), label: c.name })) ?? []}
+                        value={form.categoryId}
+                        onChange={(value) => setForm((f) => ({ ...f, categoryId: value, attributes: {} }))}
+                        placeholder="Выберите категорию"
+                        portal
+                        searchable
+                        searchPlaceholder="Поиск категории"
+                      />
+                    ) : (
+                      <input id="product-category" className="filter-text-input"
+                        value={categories?.find((category) => String(category.id) === form.categoryId)?.name ?? ''}
+                        readOnly />
+                    )}
                   </div>
                   <div className="admin-form-field">
                     <label htmlFor="product-brand">Бренд</label>
                     <Select
                       id="product-brand"
                       options={[{ value: '', label: 'Без бренда' }, ...(brands?.map((b) => ({ value: String(b.id), label: b.name })) ?? [])]}
-                      value={newGroup.brandId}
-                      onChange={(value) => setNewGroup((g) => ({ ...g, brandId: value }))}
+                      value={groupForm.brandId}
+                      onChange={(value) => setGroupForm((g) => ({ ...g, brandId: value }))}
                       portal
                       searchable
                       searchPlaceholder="Поиск бренда"
@@ -752,9 +939,9 @@ export function ProductsPage() {
 
                 <WarrantyField
                   id="product-warranty-years"
-                  value={newGroup.warrantyYears}
-                  onChange={(value) => setNewGroup((g) => ({ ...g, warrantyYears: value }))}
-                  error={fieldError(activeMutation.error, 'warrantyYears')}
+                  value={groupForm.warrantyYears}
+                  onChange={(value) => setGroupForm((g) => ({ ...g, warrantyYears: value }))}
+                  error={warrantyError}
                 />
 
                 <div className="admin-form-field">
@@ -762,8 +949,8 @@ export function ProductsPage() {
                   <textarea
                     id="product-description"
                     rows={10}
-                    value={newGroup.description}
-                    onChange={(e) => setNewGroup((g) => ({ ...g, description: e.target.value }))}
+                    value={groupForm.description}
+                    onChange={(e) => setGroupForm((g) => ({ ...g, description: e.target.value }))}
                   />
                 </div>
               </fieldset>
@@ -774,20 +961,27 @@ export function ProductsPage() {
             <div className="admin-form-field">
               <label>Характеристики категории</label>
             </div>
-            {bindings && bindings.length > 0 ? (
-              bindings.map((binding) => (
-                <AttributeField
-                  key={binding.attributeSlug}
-                  binding={binding}
-                  value={form.attributes[binding.attributeSlug] ?? ''}
-                  options={optionsByAttributeId?.[binding.attributeId]}
-                  onChange={(value) =>
-                    setForm((f) => ({ ...f, attributes: { ...f.attributes, [binding.attributeSlug]: value } }))
-                  }
-                  error={fieldError(activeMutation.error, binding.attributeSlug)}
-                  isAxis={axisSlugs.includes(binding.attributeSlug)}
-                />
-              ))
+            {bindingsLoading ? (
+              <AdminLoading label="Загрузка характеристик…" />
+            ) : bindingsError && !bindings ? (
+              <ErrorState description="Не удалось загрузить характеристики категории." onRetry={refetchBindings} />
+            ) : bindings && bindings.length > 0 ? (
+              <div className="products-page__attributes">
+                {bindings.map((binding) => (
+                  <AttributeField
+                    key={binding.attributeSlug}
+                    binding={binding}
+                    value={form.attributes[binding.attributeSlug] ?? ''}
+                    options={optionsByAttributeId.get(binding.attributeId)}
+                    onManageOptions={() => setOptionTarget(binding)}
+                    onChange={(value) =>
+                      setForm((f) => ({ ...f, attributes: { ...f.attributes, [binding.attributeSlug]: value } }))
+                    }
+                    error={fieldError(activeMutation.error, binding.attributeSlug)}
+                    isAxis={axisSlugs.includes(binding.attributeSlug)}
+                  />
+                ))}
+              </div>
             ) : (
               <span className="products-page__form-hint">
                 {form.categoryId
@@ -796,17 +990,44 @@ export function ProductsPage() {
               </span>
             )}
           </div>
+          <div className="products-page__form-col">
+            <ProductImagesEditor
+              variantId={mode.kind === 'edit' ? mode.variant.id : undefined}
+              groupId={mode.kind === 'create' ? undefined : mode.group.id}
+              productName={form.name}
+              drafts={photos.drafts}
+              queueUploads={mode.kind !== 'edit' || photos.drafts.length > 0}
+              onQueue={photos.add}
+              onRemoveDraft={photos.remove}
+              onMoveDraft={photos.move}
+              saveError={photoError}
+            />
+          </div>
         </form>
       </Modal>
 
       <ConfirmDialog
         open={closeConfirmOpen}
         title="Закрыть без сохранения?"
-        description="Заполненные поля будут потеряны."
+        description="Несохранённые поля и незагруженные фото будут потеряны."
         confirmLabel="Закрыть"
         onCancel={() => setCloseConfirmOpen(false)}
         onConfirm={discardAndClose}
       />
+
+      {optionTarget && (
+        <Modal
+          open
+          portal
+          onClose={() => setOptionTarget(null)}
+          title={`Значения: ${optionTarget.attributeName}`}
+        >
+          <AttributeOptionsEditor
+            attributeId={optionTarget.attributeId}
+            onValueChange={updateOptionInForm}
+          />
+        </Modal>
+      )}
 
       {addTarget && (
         <ProductTransferModal
@@ -820,14 +1041,10 @@ export function ProductsPage() {
       {groupTarget && (
         <ProductGroupModal
           group={groupTarget}
-          categories={categories}
-          brands={brands}
           onClose={() => setGroupTarget(null)}
           onSaved={() => {
             setGroupTarget(null);
-            invalidate();
-            queryClient.invalidateQueries({ queryKey: ['admin-product-group', groupTarget.id] });
-            queryClient.invalidateQueries({ queryKey: ['admin-products-all'] });
+            void invalidateGroup(groupTarget.id);
           }}
         />
       )}
@@ -888,27 +1105,12 @@ function WarrantyField({ id, value, onChange, error }: {
 
 interface ProductGroupModalProps {
   group: ProductGroupRowResponse;
-  categories: CategoryResponse[] | undefined;
-  brands: BrandResponse[] | undefined;
   onClose: () => void;
   onSaved: () => void;
 }
 
-/**
- * Форма модели: всё, что общее для её исполнений. Стартовое состояние берётся из строки
- * списка — она уже несёт и оси, и позиции, поэтому догружать нечего и гонки нет.
- */
-function ProductGroupModal({ group, categories, brands, onClose, onSaved }: ProductGroupModalProps) {
-  const savedName = group.name ?? '';
-  const savedBrandId = group.brandId?.toString() ?? '';
-  const savedDescription = group.description ?? '';
-  const savedWarrantyYears = group.warrantyYears?.toString() ?? '';
+function ProductGroupModal({ group, onClose, onSaved }: ProductGroupModalProps) {
   const savedAxisSlugs = group.axes.map((axis) => axis.attributeSlug);
-
-  const [name, setName] = useState(savedName);
-  const [brandId, setBrandId] = useState(savedBrandId);
-  const [description, setDescription] = useState(savedDescription);
-  const [warrantyYears, setWarrantyYears] = useState(savedWarrantyYears);
   const [axisSlugs, setAxisSlugs] = useState<string[]>(savedAxisSlugs);
   const [closeConfirmOpen, setCloseConfirmOpen] = useState(false);
 
@@ -917,16 +1119,10 @@ function ProductGroupModal({ group, categories, brands, onClose, onSaved }: Prod
     queryFn: () => listCategoryAttributes(group.categoryId),
   });
 
-  const groupMutation = useMutation({
-    mutationFn: (body: ProductGroupRequest) => updateProductGroup(group.id, body),
-  });
   const axesMutation = useMutation({
     mutationFn: (body: ProductGroupAxisRequest[]) => replaceProductGroupAxes(group.id, body),
   });
 
-  const fieldsChanged =
-    name !== savedName || brandId !== savedBrandId || description !== savedDescription ||
-    warrantyYears !== savedWarrantyYears;
   const axesChanged =
     axisSlugs.length !== savedAxisSlugs.length ||
     axisSlugs.some((slug) => !savedAxisSlugs.includes(slug));
@@ -940,28 +1136,19 @@ function ProductGroupModal({ group, categories, brands, onClose, onSaved }: Prod
       .filter((binding) => axisSlugs.includes(binding.attributeSlug))
       .map((binding, index) => ({ attributeId: binding.attributeId, sortOrder: index }));
 
-    const saves: Promise<unknown>[] = [];
-    if (fieldsChanged) {
-      saves.push(groupMutation.mutateAsync({
-        name: name.trim(),
-        brandId: brandId ? Number(brandId) : null,
-        description: description || null,
-        warrantyYears: warrantyYears ? Number(warrantyYears) : null,
-      }));
+    if (!axesChanged) {
+      onClose();
+      return;
     }
-    if (axesChanged) {
-      saves.push(axesMutation.mutateAsync(axesBody));
-    }
-
-    Promise.all(saves).then(onSaved).catch(() => {});
+    axesMutation.mutate(axesBody, { onSuccess: onSaved });
   }
 
-  const isPending = groupMutation.isPending || axesMutation.isPending;
-  const error = formError(groupMutation.error ?? axesMutation.error);
+  const isPending = axesMutation.isPending;
+  const error = formError(axesMutation.error);
 
   function requestClose() {
-    if (closeConfirmOpen) return;
-    if (!fieldsChanged && !axesChanged) {
+    if (closeConfirmOpen || isPending) return;
+    if (!axesChanged) {
       onClose();
       return;
     }
@@ -974,10 +1161,9 @@ function ProductGroupModal({ group, categories, brands, onClose, onSaved }: Prod
         open
         onClose={requestClose}
         title={groupTitle(group)}
-        size="wide"
         footer={
           <>
-            <Button variant="secondary" size="sm" onClick={requestClose}>
+            <Button variant="secondary" size="sm" onClick={requestClose} disabled={isPending}>
               Отмена
             </Button>
             <Button size="sm" type="submit" form="product-group-form" disabled={isPending}>
@@ -986,70 +1172,10 @@ function ProductGroupModal({ group, categories, brands, onClose, onSaved }: Prod
           </>
         }
       >
-        <form id="product-group-form" className="admin-form products-page__form" onSubmit={handleSubmit}>
-          <div className="products-page__form-col">
-            {error && <div className="admin-banner-error">{error}</div>}
-
-            <div className="admin-form-note">
-              Эти поля общие для всех исполнений модели — {variantCount(group.variantTotal)}.
-            </div>
-
-            <div className="admin-form-field">
-              <label htmlFor="group-name">Название группы</label>
-              <input id="group-name" className="filter-text-input" value={name}
-                maxLength={255} onChange={(e) => setName(e.target.value)} />
-              {fieldError(groupMutation.error, 'name') && (
-                <span className="admin-form-error">{fieldError(groupMutation.error, 'name')}</span>
-              )}
-            </div>
-
-            <div className="admin-form-row">
-              <div className="admin-form-field">
-                <label htmlFor="group-category">Категория</label>
-                <input
-                  id="group-category"
-                  className="filter-text-input"
-                  value={categories?.find((c) => c.id === group.categoryId)?.name ?? ''}
-                  readOnly
-                />
-                <span className="admin-form-hint">Категорию нельзя изменить после создания</span>
-              </div>
-              <div className="admin-form-field">
-                <label htmlFor="group-brand">Бренд</label>
-                <Select
-                  id="group-brand"
-                  options={[{ value: '', label: 'Без бренда' }, ...(brands?.map((b) => ({ value: String(b.id), label: b.name })) ?? [])]}
-                  value={brandId}
-                  onChange={setBrandId}
-                  portal
-                  searchable
-                  searchPlaceholder="Поиск бренда"
-                />
-              </div>
-            </div>
-
-            <WarrantyField
-              id="group-warranty-years"
-              value={warrantyYears}
-              onChange={setWarrantyYears}
-              error={fieldError(groupMutation.error, 'warrantyYears')}
-            />
-
-            <div className="admin-form-field">
-              <label htmlFor="group-description">Описание</label>
-              <textarea
-                id="group-description"
-                rows={10}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="products-page__form-col">
-            <div className="admin-form-field">
-              <label>Что различает исполнения</label>
-            </div>
+        <form id="product-group-form" className="admin-form" onSubmit={handleSubmit}>
+          {error && <div className="admin-banner-error">{error}</div>}
+          <fieldset className="products-page__shared" disabled={isPending}>
+            <legend>Что различает исполнения</legend>
             {bindings && bindings.length > 0 ? (
               bindings.map((binding) => (
                 <label key={binding.attributeSlug} className="admin-form-checkbox">
@@ -1070,7 +1196,7 @@ function ProductGroupModal({ group, categories, brands, onClose, onSaved }: Prod
             ) : (
               <span className="products-page__form-hint">У категории нет характеристик.</span>
             )}
-          </div>
+          </fieldset>
         </form>
       </Modal>
 
@@ -1091,11 +1217,14 @@ interface AttributeFieldProps {
   value: string;
   options: AttributeOptionResponse[] | undefined;
   onChange: (value: string) => void;
+  onManageOptions: () => void;
   error?: string;
   isAxis: boolean;
 }
 
-function AttributeField({ binding, value, options, onChange, error, isAxis }: AttributeFieldProps) {
+function AttributeField({ binding, value, options, onChange, onManageOptions, error, isAxis }: AttributeFieldProps) {
+  const id = useId();
+  const className = isAxis ? 'admin-form-field products-page__attribute--axis' : 'admin-form-field';
   // Единица измерения у числовых лежит отдельной колонкой — в подписи её иначе не видно.
   const unit = binding.attributeType === 'NUMBER' && binding.attributeUnit ? ` (${binding.attributeUnit})` : '';
 
@@ -1116,26 +1245,31 @@ function AttributeField({ binding, value, options, onChange, error, isAxis }: At
     const selectOptions =
       binding.attributeType === 'BOOLEAN'
         ? [
-            { value: '', label: '— не выбрано —' },
+            { value: '', label: '—' },
             { value: 'true', label: 'Да' },
             { value: 'false', label: 'Нет' },
           ]
         : [
-            { value: '', label: '— не выбрано —' },
+            { value: '', label: '—' },
             ...(options?.map((option) => ({ value: option.value, label: option.value })) ?? []),
           ];
 
     return (
-      <div className="admin-form-field">
-        <label>{label}</label>
+      <div className={className}>
+        <label htmlFor={id}>{label}</label>
         {/* Поиск только у OPTION: у BOOLEAN в списке три пункта, строка ввода там мешает. */}
         <Select
+          id={id}
           options={selectOptions}
           value={value}
           onChange={onChange}
           portal
+          placeholder={binding.attributeType === 'OPTION' ? value : undefined}
           searchable={binding.attributeType === 'OPTION'}
           searchPlaceholder="Поиск значения"
+          panelAction={binding.attributeType === 'OPTION'
+            ? { label: 'Управление значениями', onClick: onManageOptions }
+            : undefined}
         />
         {axisNote}
         {error && <span className="admin-form-error">{error}</span>}
@@ -1144,9 +1278,10 @@ function AttributeField({ binding, value, options, onChange, error, isAxis }: At
   }
 
   return (
-    <div className="admin-form-field">
-      <label>{label}</label>
+    <div className={className}>
+      <label htmlFor={id}>{label}</label>
       <input
+        id={id}
         type={binding.attributeType === 'NUMBER' ? 'number' : 'text'}
         onWheel={binding.attributeType === 'NUMBER' ? blurOnWheel : undefined}
         className="filter-text-input"

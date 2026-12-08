@@ -11,6 +11,7 @@ import type {
   CategoryAttributeRequest,
   CategoryAttributeResponse,
   CategoryAttributeUpdateRequest,
+  CategoryProductCountResponse,
   CategoryRequest,
   CategoryResponse,
   ExternalProductRequest,
@@ -43,6 +44,10 @@ import type {
 
 export function listCategories(parentId?: number): Promise<CategoryResponse[]> {
   return apiRequest('/api/admin/categories', { searchParams: { parentId } });
+}
+
+export function listCategoryProductCounts(): Promise<CategoryProductCountResponse[]> {
+  return apiRequest('/api/admin/categories/product-counts');
 }
 
 export function getCategory(id: number): Promise<CategoryResponse> {
@@ -209,6 +214,7 @@ export interface ListProductGroupsParams {
   page?: number;
   size?: number;
   sort?: string;
+  includeImages?: boolean;
 }
 
 /** Список товаров админки: страница считает модели, каждая приходит со всеми исполнениями. */
@@ -222,6 +228,7 @@ export function listProductGroups(
       page: params.page,
       size: params.size,
       sort: params.sort,
+      includeImages: params.includeImages,
     },
   });
 }
@@ -252,6 +259,14 @@ export function replaceProductGroupAxes(
 
 // ---- Фото позиции (IMAGE-PIPELINE-SPEC.md, раздел 5.4/5.5) ----
 
+export function downloadVariantImage(variantId: number, imageId: number): Promise<DownloadedFile> {
+  return apiRequestFile(`/api/admin/variants/${variantId}/images/${imageId}/original`);
+}
+
+export function downloadGroupImage(groupId: number, imageId: number): Promise<DownloadedFile> {
+  return apiRequestFile(`/api/admin/product-groups/${groupId}/images/${imageId}/original`);
+}
+
 export function listVariantImages(variantId: number): Promise<ProductImageAdminResponse[]> {
   return apiRequest(`/api/admin/variants/${variantId}/images`);
 }
@@ -279,6 +294,14 @@ export function reorderVariantImages(variantId: number, ids: number[]): Promise<
 }
 
 // ---- Общие фото модели: на витрине приклеиваются к галерее каждого её исполнения ----
+
+export function moveProductImage(
+  variantId: number,
+  imageId: number,
+  body: { groupId: number; shared: boolean; beforeImageId: number | null },
+): Promise<void> {
+  return apiRequest(`/api/admin/variants/${variantId}/images/${imageId}/placement`, { method: 'PATCH', body });
+}
 
 export function listGroupImages(groupId: number): Promise<ProductImageAdminResponse[]> {
   return apiRequest(`/api/admin/product-groups/${groupId}/images`);

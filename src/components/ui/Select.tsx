@@ -1,11 +1,8 @@
+import type { ComponentProps } from 'react';
 import { SearchableSelect } from './SearchableSelect';
+import type { SearchableSelectOption } from './SearchableSelect';
 
-export interface SelectOption {
-  value: string;
-  label: string;
-  /** Текст на кнопке, если он отличается от подписи пункта в списке. */
-  summaryLabel?: string;
-}
+export type SelectOption = SearchableSelectOption;
 
 interface SelectProps {
   options: SelectOption[];
@@ -20,6 +17,7 @@ interface SelectProps {
   /** Строка поиска в панели — включать для длинных списков (категории, атрибуты, бренды). */
   searchable?: boolean;
   searchPlaceholder?: string;
+  panelAction?: ComponentProps<typeof SearchableSelect>['panelAction'];
 }
 
 /** Простой одиночный селект в стиле SearchableSelect — без чекбоксов/радио. */
@@ -33,6 +31,7 @@ export function Select({
   portal,
   searchable = false,
   searchPlaceholder,
+  panelAction,
 }: SelectProps) {
   const current = options.find((option) => option.value === value);
 
@@ -47,6 +46,7 @@ export function Select({
       placeholder={current ? (current.summaryLabel ?? current.label) : placeholder}
       searchable={searchable}
       searchPlaceholder={searchPlaceholder}
+      panelAction={panelAction}
       showIndicator={false}
       allowClear={false}
       ariaLabel={ariaLabel}

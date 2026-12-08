@@ -275,6 +275,32 @@ export function EditIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function SettingsIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <polygon points="10 3 14 3 14.7 5.6 16 6.4 18.6 5.7 20.6 9.1 18.7 11 18.7 13 20.6 14.9 18.6 18.3 16 17.6 14.7 18.4 14 21 10 21 9.3 18.4 8 17.6 5.4 18.3 3.4 14.9 5.3 13 5.3 11 3.4 9.1 5.4 5.7 8 6.4 9.3 5.6" />
+      <circle cx="12" cy="12" r="3" />
+    </Icon>
+  );
+}
+
+export function EyeIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" />
+      <circle cx="12" cy="12" r="2.5" />
+    </Icon>
+  );
+}
+
+export function DownloadIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M12 3v12m-5-5 5 5 5-5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
+    </Icon>
+  );
+}
+
 export function PrinterIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <Icon {...props}>
