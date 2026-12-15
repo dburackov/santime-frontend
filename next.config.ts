@@ -12,9 +12,11 @@ const nextConfig: NextConfig = {
   // а локально сборка проверяется именно им.
   output: process.env.BUILD_STANDALONE ? 'standalone' : undefined,
 
-  // Замена vite-прокси: браузер продолжает ходить на /api того же origin.
   async rewrites() {
-    return [{ source: '/api/:path*', destination: `${API_ORIGIN}/api/:path*` }];
+    return [
+      { source: '/opengraph-image', destination: '/opengraph-image.png' },
+      { source: '/api/:path*', destination: `${API_ORIGIN}/api/:path*` },
+    ];
   },
 };
 
