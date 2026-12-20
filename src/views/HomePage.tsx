@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRef } from 'react';
 import './HomePage.css';
 import { useCategories } from '@/queries/useCategories';
 import { useCatalogProducts } from '@/queries/useCatalogProducts';
@@ -11,16 +12,19 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { ProductCard } from '@/components/product/ProductCard';
 import { CategoryTile } from '@/components/catalog/CategoryTile';
 import { HeroKits } from '@/components/home/HeroKits';
+import { HomeTrustDialog } from '@/components/home/HomeTrustDialog';
 import { ArrowRightIcon, CardIcon, HeadsetIcon, ShieldIcon, TruckIcon } from '@/components/ui/icons';
 
 const TRUST_ITEMS = [
   { icon: TruckIcon, title: 'Быстрая доставка', description: 'По Минску и всей Беларуси', to: '/delivery' },
-  { icon: ShieldIcon, title: 'Гарантия', description: 'На все товары каталога' },
+  { icon: ShieldIcon, title: 'Гарантия', description: 'На все товары каталога', dialog: 'warranty' },
   { icon: CardIcon, title: 'Удобная оплата', description: 'Наличными, картой или E-POS', to: '/payment' },
-  { icon: HeadsetIcon, title: 'Поддержка', description: 'Проконсультируем перед покупкой' },
-];
+  { icon: HeadsetIcon, title: 'Поддержка', description: 'Проконсультируем перед покупкой', dialog: 'support' },
+] as const;
 
 export function HomePage() {
+  const warrantyDialog = useRef<HTMLDialogElement>(null);
+  const supportDialog = useRef<HTMLDialogElement>(null);
   const { data: categories, isError, refetch } = useCategories();
   const {
     data: discountsPage,
@@ -158,18 +162,27 @@ export function HomePage() {
                 <span className="home-trust__description">{item.description}</span>
               </>
             );
-            return item.to ? (
+            return 'to' in item ? (
               <Link key={item.title} href={item.to} className="home-trust__item home-trust__item--link">
                 {content}
               </Link>
             ) : (
-              <div key={item.title} className="home-trust__item">
+              <button
+                key={item.title}
+                type="button"
+                className="home-trust__item home-trust__item--link"
+                aria-haspopup="dialog"
+                onClick={() => (item.dialog === 'warranty' ? warrantyDialog : supportDialog).current?.showModal()}
+              >
                 {content}
-              </div>
+              </button>
             );
           })}
         </div>
       </section>
+
+      <HomeTrustDialog kind="warranty" dialogRef={warrantyDialog} />
+      <HomeTrustDialog kind="support" dialogRef={supportDialog} />
     </div>
   );
 }

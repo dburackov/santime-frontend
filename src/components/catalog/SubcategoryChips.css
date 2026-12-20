@@ -39,7 +39,7 @@
   );
 }
 
-/* Тот же материал, что у контролов тулбара: белая плашка, тонкая рамка, --radius-sm.
+/* Градиент как у плиток категорий, тонкая рамка, --radius-sm.
    Рамка есть всегда, чтобы hover менял только её цвет и не двигал соседей на пиксель.
 
    Высота ленты (21 + 8 + 2 + 8 паддинга трека = 39px) обязана быть меньше строки
@@ -53,7 +53,12 @@
   padding: var(--space-1) var(--space-3);
   border: var(--border);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background: linear-gradient(
+    135deg,
+    var(--color-surface) 0%,
+    var(--color-surface) 55%,
+    var(--color-tint) 100%
+  );
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--color-ink);
