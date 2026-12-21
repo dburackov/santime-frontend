@@ -118,12 +118,6 @@
   background: none;
 }
 
-.category-page__grid .discount-badge,
-.category-page__list .discount-badge {
-  top: calc(-1 * var(--space-2));
-  left: calc(-1 * var(--space-2));
-}
-
 .category-page__grid .product-card:hover {
   box-shadow: none;
   transform: none;

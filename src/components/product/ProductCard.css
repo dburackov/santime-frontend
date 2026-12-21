@@ -88,6 +88,7 @@
 }
 
 .product-card--featured {
+  overflow: visible;
   min-width: 0;
   border-radius: var(--radius-lg);
   border-color: color-mix(in srgb, var(--color-line-2) 60%, transparent);
@@ -101,6 +102,8 @@
 }
 
 .product-card--featured .product-card__photo {
+  overflow: hidden;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: var(--color-photo-surface);
 }
 
