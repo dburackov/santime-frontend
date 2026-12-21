@@ -1,3 +1,4 @@
+import { ProductPhoto } from '@/components/ui/ProductPhoto';
 import Link from 'next/link';
 import './CategoryTile.css';
 import { ChevronRightIcon } from '@/components/ui/icons';
@@ -11,6 +12,7 @@ interface CategoryTileProps {
 export function CategoryTile({ category }: CategoryTileProps) {
   return (
     <Link href={`/category/${category.slug}`} className="home-category-tile">
+      <ProductPhoto image={category.image} alt="" size="thumb" />
       <span className="home-category-tile__text">
         <span className="home-category-tile__name">{category.name}</span>
         {category.productCount > 0 && (

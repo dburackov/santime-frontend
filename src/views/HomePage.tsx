@@ -11,9 +11,10 @@ import { STOREFRONT_BLOCK_SIZE } from '@/hooks/catalogQuery';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { ProductCard } from '@/components/product/ProductCard';
 import { CategoryTile } from '@/components/catalog/CategoryTile';
+import { PromoSlider } from '@/components/layout/PromoSlider';
 import { HeroKits } from '@/components/home/HeroKits';
 import { HomeTrustDialog } from '@/components/home/HomeTrustDialog';
-import { ArrowRightIcon, CardIcon, HeadsetIcon, ShieldIcon, TruckIcon } from '@/components/ui/icons';
+import { ArrowRightIcon, CardIcon, CheckIcon, HeadsetIcon, ShieldIcon, TruckIcon } from '@/components/ui/icons';
 
 const TRUST_ITEMS = [
   { icon: TruckIcon, title: 'Быстрая доставка', description: 'По Минску и всей Беларуси', to: '/delivery' },
@@ -47,18 +48,22 @@ export function HomePage() {
 
         <div className="container hero__content">
           <div className="hero__intro">
-            <span className="hero__eyebrow">
-              <span className="hero__eyebrow-dot" aria-hidden="true" />
-              Сантехника для дома в Минске
-            </span>
-
             <h1 className="hero__title">
               Сантехника, которой можно <span className="hero__title-accent">доверять</span>
             </h1>
 
             <p className="hero__subtitle">
-              с гарантией, доставкой по Минску и всей Беларуси.
+              Интернет-магазин сантехники в Минске с доставкой по всей Беларуси.
             </p>
+
+            <ul className="hero__benefits">
+              {['Широкий выбор', 'Отличные цены', 'Гарантия на каждый товар'].map((benefit) => (
+                <li key={benefit}>
+                  <CheckIcon width={16} height={16} aria-hidden="true" />
+                  {benefit}
+                </li>
+              ))}
+            </ul>
 
             <Link href="/catalog" className="btn btn--gold btn--md hero__cta">
               Смотреть каталог
@@ -71,6 +76,8 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      <PromoSlider />
 
       <section className="container home-categories" id="categories">
         <div className="home-section-head">

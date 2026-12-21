@@ -7,7 +7,7 @@
 }
 
 .category-page {
-  padding-top: var(--space-6);
+  padding-top: var(--space-3);
   padding-bottom: var(--space-12);
 }
 
@@ -52,6 +52,7 @@
   border-top: var(--border);
   border-bottom: var(--border);
   background: var(--color-surface);
+  border-radius: var(--radius-lg);
 }
 
 .category-page__toolbar {
@@ -60,8 +61,8 @@
   align-items: center;
   gap: var(--space-2);
   margin-bottom: var(--space-3);
-  padding-bottom: var(--space-3);
-  border-bottom: var(--border);
+  /*padding-bottom: var(--space-3);*/
+  /*border-bottom: var(--border);*/
 }
 
 .category-page__toolbar > .filter-chips {
@@ -161,7 +162,7 @@
 
   .category-page__toolbar {
     margin-bottom: var(--space-5);
-    padding-bottom: var(--space-4);
+    /*padding-bottom: var(--space-4);*/
   }
 
   /* База 0 при flex-grow: 1 — лента забирает остаток строки после заголовка и

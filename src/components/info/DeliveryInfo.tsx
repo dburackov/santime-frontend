@@ -123,7 +123,7 @@ export function DeliveryInfo() {
             <div className="tariff__body">
               <div className="tariff__price-row">
                 <span className="tariff__price">
-                  {formatPrice(COURIER.price)} <CurrencySymbol />
+                  {formatPrice(COURIER.price, 'tariff')} <CurrencySymbol />
                 </span>
                 <span className="tariff__price-note">при заказе до {COURIER.freeFrom} <CurrencySymbol /></span>
               </div>
@@ -150,7 +150,7 @@ export function DeliveryInfo() {
             <div className="tariff__body">
               <div className="tariff__price-row">
                 <span className="tariff__price">
-                  от {formatPrice(CARRIER.priceFrom)} <CurrencySymbol />
+                  от {formatPrice(CARRIER.priceFrom, 'tariff')} <CurrencySymbol />
                 </span>
                 <span className="tariff__price-note">по тарифам ТК</span>
               </div>

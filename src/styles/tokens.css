@@ -62,6 +62,9 @@
   --color-gold-border: rgba(217, 180, 124, 0.45);
   --color-gold-fill: rgba(176, 141, 87, 0.14);
 
+  --color-home-promo-bg: #F9EFE5;
+  --color-home-promo-text: #103B57;
+  --color-home-promo-line: #D3A554;
   --color-promo-1: #FAF5EC;
   --color-promo-2: #FDFBF6;
   --color-promo-ink: #8D7139;
@@ -178,6 +181,9 @@
   --color-gold-border: rgba(201, 166, 110, 0.4);
   --color-gold-fill: rgba(201, 166, 110, 0.16);
 
+  --color-home-promo-bg: #F9EFE5;
+  --color-home-promo-text: #103B57;
+  --color-home-promo-line: #D3A554;
   --color-promo-1: #251F14;
   --color-promo-2: #1E2124;
   --color-promo-ink: #D3AF74;

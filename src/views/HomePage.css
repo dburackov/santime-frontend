@@ -57,27 +57,6 @@
   max-width: 600px;
 }
 
-.hero__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px var(--space-3) 6px 10px;
-  border: 1px solid var(--color-gold-border);
-  border-radius: 999px;
-  background: var(--color-gold-fill);
-  font-size: 0.6875rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-gold-soft);
-}
-
-.hero__eyebrow-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--color-gold-soft);
-}
-
 .hero__title {
   font-size: clamp(2.125rem, 3.8vw, 3.125rem);
   line-height: 1.06;
@@ -94,6 +73,29 @@
   max-width: 52ch;
   color: var(--color-on-dark-muted);
   text-wrap: pretty;
+}
+
+.hero__benefits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  color: var(--color-on-dark);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.hero__benefits li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.hero__benefits svg {
+  flex-shrink: 0;
+  color: var(--color-gold-soft);
 }
 
 .hero__cta {
@@ -159,7 +161,6 @@
 /* ---------- Категории ---------- */
 
 .home-categories {
-  padding-top: clamp(32px, 4vw, 56px);
   padding-bottom: var(--space-8);
 }
 

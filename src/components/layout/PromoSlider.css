@@ -1,92 +1,74 @@
-/* Полоса промокодов под хедером. Высота совпадает с header__main-bar
-   (56px на мобильном, 64px на десктопе), чтобы шапка страницы читалась
-   как один блок. */
 .promo-slider {
-  border-bottom: 1px solid var(--color-line-gold);
-  background: linear-gradient(
-    90deg,
-    var(--color-promo-1) 0%,
-    var(--color-promo-2) 40%,
-    var(--color-tint-gold) 100%
-  );
+  padding-block: var(--space-4);
 }
 
 .promo-slider__inner {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: 56px;
+  min-height: 140px;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-home-promo-bg);
+  color: var(--color-home-promo-text);
+  font-family: var(--font-display);
+  font-size: clamp(var(--text-lg), 2.2vw, var(--text-xl));
+  line-height: 1;
 }
 
 .promo-slider__viewport {
   flex: 1;
   min-width: 0;
+  touch-action: pan-y pinch-zoom;
+}
+
+.promo-slider__offer {
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
-  padding-block: var(--space-2);
-  /* Горизонтальный свайп обрабатываем сами, вертикальную прокрутку отдаём странице. */
-  touch-action: pan-y;
-}
-
-/* Строго одна строка: две растягивали полосу, и высота шапки прыгала от промокода
-   к промокоду и от ширины экрана. Непоместившееся показывает бегущая строка ниже. */
-.promo-slider__text {
-  font-size: var(--text-sm);
-  color: var(--color-ink);
-  text-align: center;
-  white-space: nowrap;
-  width: 100%;
-  overflow: hidden;
+  gap: var(--space-7);
   animation: promo-slide-in var(--motion-base);
 }
 
-/* Пока текст едет, центрирование обрезало бы фразу с обеих сторон и начало
-   «По промокоду…» не читалось бы. */
-.promo-slider__text--marquee {
-  text-align: left;
+.promo-slider__discount {
+  position: relative;
+  padding-right: var(--space-7);
+  font-size: 4em;
+  line-height: 0.96;
+  letter-spacing: -0.07em;
+  transform: skewX(-12deg);
 }
 
-.promo-slider__marquee {
+.promo-slider__discount::after {
+  content: '';
+  position: absolute;
+  inset: 13% 0 13% auto;
+  width: 4px;
+  background: var(--color-home-promo-line);
+  transform: skewX(-8deg);
+}
+
+.promo-slider__copy {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  gap: var(--space-2);
+  font-weight: 500;
+}
+
+.promo-slider__copy strong {
+  font-size: 1.45em;
+}
+
+.promo-slider__code {
   display: inline-block;
-}
-
-/* Задержка добирает время слайда до таймера автопрокрутки: короткий текст успевают
-   прочитать неподвижным, а сам проезд идёт с нормальной скоростью. */
-.promo-slider__text--marquee .promo-slider__marquee {
-  animation: promo-marquee var(--promo-duration) ease-in-out var(--promo-delay) 1;
-}
-
-/* Маятник: уезжает ровно на непоместившееся и возвращается, с паузами на краях.
-   Проценты завязаны на MARQUEE_TRAVEL_FRACTION в PromoSlider.tsx. */
-@keyframes promo-marquee {
-  0%,
-  10% {
-    transform: translateX(0);
-  }
-  45%,
-  55% {
-    transform: translateX(var(--promo-shift));
-  }
-  90%,
-  100% {
-    transform: translateX(0);
-  }
-}
-
-/* Под курсором карусель уже встаёт на паузу — движение замирает вместе с ней. */
-.promo-slider:hover .promo-slider__marquee {
-  animation-play-state: paused;
-}
-
-/* Анимации отключены — бежать нечему, но высота полосы обязана остаться постоянной,
-   ради чего вся правка и делалась. Многоточие тут запасной вариант, не основной. */
-@media (prefers-reduced-motion: reduce) {
-  .promo-slider__text {
-    text-overflow: ellipsis;
-  }
+  max-width: 100%;
+  margin-left: var(--space-2);
+  padding: var(--space-1) var(--space-4);
+  border: 2px dashed var(--color-home-promo-line);
+  border-radius: var(--radius);
+  font-size: 1.1em;
+  letter-spacing: 0.04em;
+  user-select: all;
 }
 
 @keyframes promo-slide-in {
@@ -100,33 +82,18 @@
   }
 }
 
-/* Пунктирная рамка читается как «купон» — код видно как то, что нужно скопировать,
-   а не как выделенное слово в предложении. */
-.promo-slider__code {
-  display: inline-block;
-  padding: 4px 10px;
-  border: 1px dashed var(--color-promo-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  font-family: var(--font-body);
-  font-weight: 500;
-  color: var(--color-promo-ink);
-  letter-spacing: 0.06em;
-}
-
 .promo-slider__arrow {
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-promo-ink);
+  color: var(--color-home-promo-text);
   border-radius: var(--radius-sm);
   transition: color var(--motion-fast), background var(--motion-fast);
 }
 
 .promo-slider__arrow:hover {
-  color: var(--color-promo-ink-strong);
-  background: var(--color-promo-hover);
+  background: var(--color-gold-fill);
 }
 
 .promo-slider__arrow:focus-visible {
@@ -134,20 +101,54 @@
   outline-offset: -2px;
 }
 
-/* Стрелки съедали треть ширины полосы; на телефоне навигация — свайп и автопрокрутка. */
-@media (max-width: 639px) {
-  .promo-slider__arrow {
-    display: none;
+@media (max-width: 767px) {
+  .promo-slider__inner {
+    min-height: 104px;
+    padding: var(--space-3);
+    font-size: clamp(var(--text-xs), 3.6vw, var(--text-lg));
+    line-height: 1.15;
+  }
+
+  .promo-slider__offer {
+    gap: var(--space-3);
+  }
+
+  .promo-slider__discount {
+    padding-right: var(--space-3);
+    font-size: 4.25em;
+  }
+
+  .promo-slider__discount::after {
+    width: 2px;
+  }
+
+  .promo-slider__copy {
+    gap: var(--space-1);
+  }
+
+  .promo-slider__copy strong {
+    font-size: 1.3em;
+  }
+
+  .promo-slider__code {
+    margin-left: 0;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
   }
 }
 
-@media (min-width: 1024px) {
-  .promo-slider__inner {
-    min-height: 64px;
-    gap: var(--space-4);
+@media (max-width: 359px) {
+  .promo-slider__discount {
+    font-size: 3.75em;
   }
 
-  .promo-slider__text {
-    font-size: var(--text-base);
+  .promo-slider__code {
+    padding-inline: var(--space-1);
+  }
+}
+
+@media (max-width: 639px) {
+  .promo-slider__arrow {
+    display: none;
   }
 }

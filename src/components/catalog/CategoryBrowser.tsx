@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import type { MouseEvent } from 'react';
+import { ProductPhoto } from '@/components/ui/ProductPhoto';
 import Link from 'next/link';
 import './CategoryBrowser.css';
 import '@/components/catalog/CategoryTile.css';
@@ -28,6 +29,7 @@ function CategoryRow({ category, hasChildren, onDrill }: CategoryRowProps) {
         className="home-category-tile home-category-tile--compact category-browser__parent"
         onClick={handleClick}
       >
+        {category.image && <ProductPhoto image={category.image} alt="" size="menu" />}
         <span className="home-category-tile__text">
           <span className="home-category-tile__name">{category.name}</span>
         </span>

@@ -9,7 +9,6 @@ import { KITS_QUERY_KEY } from '@/queries/kitsQueryKeys';
 import { DISCOUNTS_QUERY } from '@/queries/discountsQuery';
 import { buildHomeJsonLd } from '@/utils/websiteJsonLd';
 import { OG_IMAGE, SITE_NAME } from '@/config/siteInfo';
-import { PromoSlider } from '@/components/layout/PromoSlider';
 import { HomePage } from '@/views/HomePage';
 
 export const revalidate = 3600;
@@ -60,7 +59,6 @@ export default async function Page() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(buildHomeJsonLd()) }}
       />
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <PromoSlider />
         <HomePage />
       </HydrationBoundary>
     </>

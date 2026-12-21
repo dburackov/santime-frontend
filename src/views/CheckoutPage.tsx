@@ -164,7 +164,7 @@ export function CheckoutPage() {
         'Бесплатно'
       ) : (
         <>
-          {formatPrice(COURIER.price)} <CurrencySymbol />
+          {formatPrice(COURIER.price, 'tariff')} <CurrencySymbol />
         </>
       ),
       free: courierFree,
@@ -182,7 +182,7 @@ export function CheckoutPage() {
       title: 'Транспортной компанией',
       price: (
         <>
-          от {formatPrice(CARRIER.priceFrom)} <CurrencySymbol />
+          от {formatPrice(CARRIER.priceFrom, 'tariff')} <CurrencySymbol />
         </>
       ),
       free: false,
@@ -384,7 +384,7 @@ export function CheckoutPage() {
                 <p className="checkout-delivery__info">
                   <ClockIcon width={16} height={16} strokeWidth={1.8} />
                   <span>
-                    От {formatPrice(COURIER.freeFrom)} <CurrencySymbol /> доставка бесплатная. Менеджер свяжется с вами,
+                    От {formatPrice(COURIER.freeFrom, 'tariff')} <CurrencySymbol /> доставка бесплатная. Менеджер свяжется с вами,
                     чтобы согласовать время доставки.
                   </span>
                 </p>
@@ -420,7 +420,7 @@ export function CheckoutPage() {
                 <p className="checkout-delivery__info">
                   <BoxIcon width={16} height={16} strokeWidth={1.8} />
                   <span>
-                    Стоимость — по тарифу транспортной компании, от {formatPrice(CARRIER.priceFrom)} <CurrencySymbol />.
+                    Стоимость — по тарифу транспортной компании, от {formatPrice(CARRIER.priceFrom, 'tariff')} <CurrencySymbol />.
                     Менеджер рассчитает её и согласует с вами перед отправкой.
                   </span>
                 </p>

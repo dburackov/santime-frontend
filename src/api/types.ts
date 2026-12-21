@@ -632,6 +632,7 @@ export interface CartQuoteResponse {
 }
 
 export interface PromoCodeBannerResponse {
+  discountPercent: number;
   code: string;
   description: string | null;
 }
