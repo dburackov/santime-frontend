@@ -38,13 +38,23 @@ interface Selection {
   requested: string;
 }
 
-export function useCatalogQueryState(
+export function useRouteCatalogQueryState(
   categoryId: number | undefined,
   filters: CatalogFilterAttributeResponse[] | undefined,
   options: CatalogQueryOptions = {},
 ) {
   const pathname = usePathname() ?? '';
   const routeSearch = useSearchParams()?.toString() ?? '';
+  return useCatalogQueryState(categoryId, filters, pathname, routeSearch, options);
+}
+
+export function useCatalogQueryState(
+  categoryId: number | undefined,
+  filters: CatalogFilterAttributeResponse[] | undefined,
+  pathname: string,
+  routeSearch: string,
+  options: CatalogQueryOptions = {},
+) {
   const location = useSyncExternalStore(
     subscribeLocation,
     readLocation,

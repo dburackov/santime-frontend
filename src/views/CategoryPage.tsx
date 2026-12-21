@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useRef } from 'react';
-import { useRouteParams } from '@/hooks/useRouteParams';
 import './CategoryPage.css';
 import { useCategories } from '@/queries/useCategories';
 import { useCategoryFilters } from '@/queries/useCategoryFilters';
@@ -39,8 +38,11 @@ const SORT_OPTIONS: { value: CatalogSort; label: string; summaryLabel: string }[
  * сетка и список — это разные компоненты, и без готового значения первый
  * рендер рисовал бы сетку с последующим скачком. См. useViewMode.
  */
-export function CategoryPage({ initialViewMode }: { initialViewMode: ViewMode }) {
-  const { slug } = useRouteParams<{ slug: string }>();
+export function CategoryPage({ slug, initialSearch, initialViewMode }: {
+  slug: string;
+  initialSearch: string;
+  initialViewMode: ViewMode;
+}) {
   const { data: categories } = useCategories();
   const category = useMemo(() => categories?.find((c) => c.slug === slug), [categories, slug]);
 
@@ -55,7 +57,7 @@ export function CategoryPage({ initialViewMode }: { initialViewMode: ViewMode })
 
   const { data: filters } = useCategoryFilters(category?.id);
   const { data: brands } = useBrands(category?.id);
-  const state = useCatalogQueryState(category?.id ?? 0, filters);
+  const state = useCatalogQueryState(category?.id ?? 0, filters, `/category/${slug}`, initialSearch);
   const { viewMode, setViewMode } = useViewMode(initialViewMode);
   const mobileDialogRef = useRef<HTMLDialogElement>(null);
 

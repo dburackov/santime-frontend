@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import '@/views/CategoryPage.css';
 import { useCatalogResults } from '@/queries/useCatalogResults';
 import { useDiscountedBrands } from '@/queries/useDiscountedBrands';
-import { useCatalogQueryState } from '@/hooks/useCatalogQueryState';
+import { useRouteCatalogQueryState } from '@/hooks/useCatalogQueryState';
 import { DISCOUNTS_PAGE_OPTIONS } from '@/queries/discountsQuery';
 import { useViewMode } from '@/hooks/useViewMode';
 import type { ViewMode } from '@/hooks/viewMode';
@@ -30,7 +30,7 @@ const SORT_OPTIONS: { value: CatalogSort; label: string }[] = [
 
 export function DiscountsPage({ initialViewMode }: { initialViewMode: ViewMode }) {
   const { data: brands } = useDiscountedBrands();
-  const state = useCatalogQueryState(undefined, [], DISCOUNTS_PAGE_OPTIONS);
+  const state = useRouteCatalogQueryState(undefined, [], DISCOUNTS_PAGE_OPTIONS);
   const { viewMode, setViewMode } = useViewMode(initialViewMode);
   const mobileDialogRef = useRef<HTMLDialogElement>(null);
 

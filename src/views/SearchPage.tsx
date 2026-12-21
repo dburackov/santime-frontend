@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import '@/views/CategoryPage.css';
 import { useCatalogResults } from '@/queries/useCatalogResults';
 import { useSearchFacets } from '@/queries/useSearchFacets';
-import { useCatalogQueryState } from '@/hooks/useCatalogQueryState';
+import { useRouteCatalogQueryState } from '@/hooks/useCatalogQueryState';
 import { isUsableSearchTerm } from '@/hooks/catalogQuery';
 import { SEARCH_PAGE_OPTIONS } from '@/queries/searchQuery';
 import { useViewMode } from '@/hooks/useViewMode';
@@ -32,7 +32,7 @@ const SORT_OPTIONS: { value: CatalogSort; label: string }[] = [
 ];
 
 export function SearchPage({ initialViewMode }: { initialViewMode: ViewMode }) {
-  const state = useCatalogQueryState(undefined, [], SEARCH_PAGE_OPTIONS);
+  const state = useRouteCatalogQueryState(undefined, [], SEARCH_PAGE_OPTIONS);
   const term = state.term;
   const usable = isUsableSearchTerm(term);
 

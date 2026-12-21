@@ -1,35 +1,29 @@
 'use client';
 
-import { useCallback, useState } from 'react';
-import { VIEW_MODE_COOKIE, VIEW_MODE_MAX_AGE, type ViewMode } from './viewMode';
+import { useCallback, useSyncExternalStore } from 'react';
+import { parseViewMode, VIEW_MODE_COOKIE, VIEW_MODE_MAX_AGE, type ViewMode } from './viewMode';
 
 export type { ViewMode };
 
-/**
- * Режим отображения хранится в куке, а не в localStorage — вопреки соседним
- * хранилищам вроде CartContext, и это осознанно.
- *
- * Режим определяет, какие компоненты рисовать (ProductCard против
- * ProductListRow), поэтому React должен знать его уже на первом рендере. Пока
- * значение лежало в localStorage, сервер его не видел: разметка приходила
- * сеткой, а список подставлялся эффектом после монтирования — на каждой
- * перезагрузке страница дёргалась.
- *
- * Трюк темы (блокирующий скрипт ставит атрибут на <html> до отрисовки) здесь
- * не работает: скрипт правит DOM, но не может подменить React-дерево. Кука же
- * уходит на сервер вместе с запросом, и категория — она всё равно
- * force-dynamic — отдаёт сразу нужную разметку.
- *
- * Начальное значение приходит пропом от серверного компонента, поэтому хук
- * больше не читает хранилище сам и не нуждается в эффекте синхронизации.
- */
+const VIEW_MODE_CHANGE = 'santime-view-mode-change';
+
+function readViewMode(): ViewMode {
+  const cookie = document.cookie.split('; ').find((item) => item.startsWith(`${VIEW_MODE_COOKIE}=`));
+  return parseViewMode(cookie?.slice(VIEW_MODE_COOKIE.length + 1));
+}
+
+function subscribeViewMode(onChange: () => void) {
+  window.addEventListener(VIEW_MODE_CHANGE, onChange);
+  return () => window.removeEventListener(VIEW_MODE_CHANGE, onChange);
+}
+
 export function useViewMode(initial: ViewMode) {
-  const [viewMode, setViewModeState] = useState<ViewMode>(initial);
+  // SSR и гидрация используют режим страницы; при клиентских переходах кука актуальнее предзагруженного RSC.
+  const viewMode = useSyncExternalStore(subscribeViewMode, readViewMode, () => initial);
 
   const setViewMode = useCallback((mode: ViewMode) => {
-    setViewModeState(mode);
-    // Кука намеренно не httpOnly: это UI-настройка, её ставит клиент.
     document.cookie = `${VIEW_MODE_COOKIE}=${mode}; path=/; max-age=${VIEW_MODE_MAX_AGE}; SameSite=Lax`;
+    window.dispatchEvent(new Event(VIEW_MODE_CHANGE));
   }, []);
 
   return { viewMode, setViewMode };
