@@ -178,17 +178,21 @@ body:has(.mobile-filters[open]) {
 }
 
 .filter-option-dialog {
-  position: fixed;
-  inset: 0;
-  width: min(440px, calc(100% - var(--space-8)));
-  max-height: min(70dvh, 640px);
+  --filter-option-max-height: min(70dvh, 640px, calc(100dvh - var(--filter-option-viewport-top, 0px) - var(--space-2)));
+
+  position: absolute;
+  z-index: 20;
+  inset: auto;
+  top: var(--filter-option-top, 0px);
+  left: calc(var(--filter-option-left, 0px) + var(--space-2));
+  width: min(440px, calc(100vw - var(--filter-option-viewport-left, 0px) - var(--space-4)));
+  max-height: var(--filter-option-max-height);
   padding: 0;
-  margin: auto;
+  margin: 0;
   border: var(--border);
   border-radius: var(--radius-lg);
   color: var(--color-ink);
   background: var(--color-surface);
-  box-shadow: var(--shadow-lg);
   overflow: hidden;
 }
 
@@ -196,19 +200,8 @@ body:has(.mobile-filters[open]) {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  max-height: min(70dvh, 640px);
+  max-height: var(--filter-option-max-height);
   padding: var(--space-4);
-}
-
-.filter-option-dialog__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.filter-option-dialog__header h2 {
-  font-size: var(--text-lg);
 }
 
 .filter-option-dialog__list {
