@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { CloseIcon } from '@/components/ui/icons';
+import { OptionDialogTrigger } from './OptionDialogTrigger';
+import type { FilterOption } from './filterModel';
 import './Filters.css';
 
 export interface FilterChipItem {
   key: string;
   title: string;
   count?: number;
+  option?: FilterOption;
   removeLabel?: string;
   clear: () => void;
 }
@@ -20,10 +23,11 @@ interface ChipList {
   entries: ChipEntry[];
 }
 
-export function FilterChips({ items, label, inline = false }: {
+export function FilterChips({ items, label, inline = false, onOpenOption }: {
   items: FilterChipItem[];
   label: string;
   inline?: boolean;
+  onOpenOption?: (key: string, trigger: HTMLButtonElement) => void;
 }) {
   const signature = JSON.stringify(items.map(({ key, title, count, removeLabel }) => [key, title, count, removeLabel]));
   const [list, setList] = useState<ChipList>(() => ({
@@ -66,6 +70,12 @@ export function FilterChips({ items, label, inline = false }: {
       {list.entries.map((entry) => {
         const item = active.get(entry.item.key) ?? entry.item;
         const leaving = entry.phase === 'leaving';
+        const content = (
+          <>
+            <span>{item.title}</span>
+            {item.count !== undefined && <span className="filter-chip__count">{item.count}</span>}
+          </>
+        );
 
         return (
           <span key={item.key}
@@ -78,8 +88,16 @@ export function FilterChips({ items, label, inline = false }: {
                 entries: current.entries.filter((candidate) => candidate !== entry),
               }));
             }}>
-            <span>{item.title}</span>
-            {item.count !== undefined && <span className="filter-chip__count">{item.count}</span>}
+            {item.option && !leaving ? (
+              onOpenOption ? (
+                <button type="button" className="filter-chip__open" aria-haspopup="dialog"
+                  onClick={(event) => onOpenOption(item.key, event.currentTarget)}>{content}</button>
+              ) : (
+                <OptionDialogTrigger option={item.option} placement="chip" className="filter-chip__open">
+                  {content}
+                </OptionDialogTrigger>
+              )
+            ) : content}
             <button type="button" className="filter-chip__remove" disabled={leaving} onClick={item.clear}
               aria-label={item.removeLabel ?? `Сбросить: ${item.title}`}>
               <CloseIcon width={14} height={14} />

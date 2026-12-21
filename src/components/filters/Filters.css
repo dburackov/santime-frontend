@@ -74,23 +74,36 @@
 
 .filter-boolean {
   height: var(--space-8);
-  border: var(--border);
   border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
 .filter-boolean button {
   min-height: 0;
+  border: var(--border);
   color: var(--color-slate);
   font-size: var(--text-sm);
-  transition: background var(--motion-fast), color var(--motion-fast);
+  transition: background var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast);
 }
 
-.filter-boolean button + button {
-  border-left: var(--border);
+.filter-boolean button:first-child {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+
+.filter-boolean button:last-child {
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.filter-boolean button + button:not([aria-pressed='true']) {
+  border-left: 0;
+}
+
+.filter-boolean button:first-child:has(+ button[aria-pressed='true']) {
+  border-right: 0;
 }
 
 .filter-boolean button[aria-pressed='true'] {
+  border-color: var(--color-accent);
   background: var(--color-accent);
   color: var(--color-on-dark);
 }
@@ -197,6 +210,15 @@
   .filter-chip--leaving {
     animation-duration: 1ms;
   }
+}
+
+.filter-chip__open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  text-align: left;
+  border-radius: var(--radius-sm);
 }
 
 .filter-chip__remove {

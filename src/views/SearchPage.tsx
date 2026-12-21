@@ -12,6 +12,7 @@ import type { ViewMode } from '@/hooks/viewMode';
 import { FilterPanel } from '@/components/filters/FilterPanel';
 import { FilterToggle } from '@/components/filters/FilterToggle';
 import { ActiveFilterChips } from '@/components/filters/ActiveFilterChips';
+import { getOptionFilters } from '@/components/filters/filterModel';
 import { formatProductsCount } from '@/utils/plural';
 import { ProductCard } from '@/components/product/ProductCard';
 import { ProductListRow } from '@/components/product/ProductListRow';
@@ -37,6 +38,7 @@ export function SearchPage({ initialViewMode }: { initialViewMode: ViewMode }) {
   const usable = isUsableSearchTerm(term);
 
   const { data: facets } = useSearchFacets(term);
+  const options = getOptionFilters({ filters: [], brands: facets?.brands ?? [], categories: facets?.categories ?? [], state });
   const { viewMode, setViewMode } = useViewMode(initialViewMode);
   const mobileDialogRef = useRef<HTMLDialogElement>(null);
 
@@ -83,6 +85,7 @@ export function SearchPage({ initialViewMode }: { initialViewMode: ViewMode }) {
           brands={facets?.brands ?? []}
           categories={facets?.categories ?? []}
           state={state}
+          options={options}
           mobileDialogRef={mobileDialogRef}
           resultCount={page?.totalElements}
           busy={isUpdating}
@@ -105,7 +108,7 @@ export function SearchPage({ initialViewMode }: { initialViewMode: ViewMode }) {
                 onClick={() => mobileDialogRef.current?.showModal()}
               />
             </div>
-            <ActiveFilterChips state={state} filters={[]} />
+            <ActiveFilterChips state={state} filters={[]} options={options} />
           </div>
 
           {isError && <ErrorState onRetry={refetch} />}

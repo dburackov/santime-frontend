@@ -178,6 +178,7 @@ body:has(.mobile-filters[open]) {
 }
 
 .filter-option-dialog {
+  --filter-option-max-width: 293px;
   --filter-option-max-height: min(70dvh, 640px, calc(100dvh - var(--filter-option-viewport-top, 0px) - var(--space-2)));
 
   position: absolute;
@@ -185,7 +186,7 @@ body:has(.mobile-filters[open]) {
   inset: auto;
   top: var(--filter-option-top, 0px);
   left: calc(var(--filter-option-left, 0px) + var(--space-2));
-  width: min(440px, calc(100vw - var(--filter-option-viewport-left, 0px) - var(--space-4)));
+  width: min(var(--filter-option-max-width), calc(100vw - var(--filter-option-viewport-left, 0px) - var(--space-4)));
   max-height: var(--filter-option-max-height);
   padding: 0;
   margin: 0;
@@ -194,6 +195,14 @@ body:has(.mobile-filters[open]) {
   color: var(--color-ink);
   background: var(--color-surface);
   overflow: hidden;
+}
+
+.filter-option-dialog--chip {
+  --filter-option-width: min(var(--filter-option-max-width), calc(100vw - var(--space-4)));
+  --filter-option-max-height: min(70dvh, 640px, max(var(--space-16), calc(100dvh - var(--filter-option-viewport-top, 0px) - var(--space-2))));
+
+  left: calc(var(--filter-option-scroll-left, 0px) + clamp(var(--space-2), var(--filter-option-viewport-left), calc(100vw - var(--filter-option-width) - var(--space-2))));
+  width: var(--filter-option-width);
 }
 
 .filter-option-dialog__content {

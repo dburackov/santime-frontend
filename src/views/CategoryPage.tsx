@@ -14,6 +14,7 @@ import { formatProductsCount } from '@/utils/plural';
 import { FilterPanel } from '@/components/filters/FilterPanel';
 import { FilterToggle } from '@/components/filters/FilterToggle';
 import { ActiveFilterChips } from '@/components/filters/ActiveFilterChips';
+import { getOptionFilters } from '@/components/filters/filterModel';
 import { SubcategoryChips } from '@/components/catalog/SubcategoryChips';
 import { ProductCard } from '@/components/product/ProductCard';
 import { ProductListRow } from '@/components/product/ProductListRow';
@@ -58,6 +59,7 @@ export function CategoryPage({ slug, initialSearch, initialViewMode }: {
   const { data: filters } = useCategoryFilters(category?.id);
   const { data: brands } = useBrands(category?.id);
   const state = useCatalogQueryState(category?.id ?? 0, filters, `/category/${slug}`, initialSearch);
+  const options = getOptionFilters({ filters: filters ?? [], brands: brands ?? [], state });
   const { viewMode, setViewMode } = useViewMode(initialViewMode);
   const mobileDialogRef = useRef<HTMLDialogElement>(null);
 
@@ -105,6 +107,7 @@ export function CategoryPage({ slug, initialSearch, initialViewMode }: {
             filters={filters}
             brands={brands ?? []}
             state={state}
+            options={options}
             mobileDialogRef={mobileDialogRef}
             resultCount={page?.totalElements}
             busy={isUpdating}
@@ -130,7 +133,7 @@ export function CategoryPage({ slug, initialSearch, initialViewMode }: {
                 onClick={() => mobileDialogRef.current?.showModal()}
               />
             </div>
-            <ActiveFilterChips state={state} filters={filters ?? []} />
+            <ActiveFilterChips state={state} filters={filters ?? []} options={options} />
           </div>
 
           {isError && <ErrorState onRetry={refetch} />}

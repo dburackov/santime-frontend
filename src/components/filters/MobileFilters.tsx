@@ -22,6 +22,11 @@ export function MobileFilters(props: MobileFiltersProps) {
   const [screenKey, setScreenKey] = useState<string | null>(null);
   const selected = options.find((option) => option.key === screenKey);
 
+  function openOption(key: string, trigger: HTMLButtonElement) {
+    optionTrigger.current = trigger;
+    setScreenKey(key);
+  }
+
   function backToFilters() {
     setScreenKey(null);
     requestAnimationFrame(() => optionTrigger.current?.focus());
@@ -82,12 +87,12 @@ export function MobileFilters(props: MobileFiltersProps) {
                 </button>
               )}
             </div>
-            <ActiveFilterChips state={state} filters={filters} inline />
+            <ActiveFilterChips state={state} filters={filters} options={options} inline onOpenOption={openOption} />
           </div>
           <div className="mobile-filters__body">
             <FilterFields {...props} renderOption={(option) => (
               <div className="filter-option-mobile" key={option.key}>
-                <button type="button" className="filter-option-mobile__open" onClick={(event) => { optionTrigger.current = event.currentTarget; setScreenKey(option.key); }}>
+                <button type="button" className="filter-option-mobile__open" onClick={(event) => openOption(option.key, event.currentTarget)}>
                   <span>{option.title}</span>
                   <ChevronRightIcon width={20} height={20} />
                 </button>

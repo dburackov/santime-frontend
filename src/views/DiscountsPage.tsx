@@ -11,6 +11,7 @@ import type { ViewMode } from '@/hooks/viewMode';
 import { FilterPanel } from '@/components/filters/FilterPanel';
 import { FilterToggle } from '@/components/filters/FilterToggle';
 import { ActiveFilterChips } from '@/components/filters/ActiveFilterChips';
+import { getOptionFilters } from '@/components/filters/filterModel';
 import { formatProductsCount } from '@/utils/plural';
 import { ProductCard } from '@/components/product/ProductCard';
 import { ProductListRow } from '@/components/product/ProductListRow';
@@ -31,6 +32,7 @@ const SORT_OPTIONS: { value: CatalogSort; label: string }[] = [
 export function DiscountsPage({ initialViewMode }: { initialViewMode: ViewMode }) {
   const { data: brands } = useDiscountedBrands();
   const state = useRouteCatalogQueryState(undefined, [], DISCOUNTS_PAGE_OPTIONS);
+  const options = getOptionFilters({ filters: [], brands: brands ?? [], state });
   const { viewMode, setViewMode } = useViewMode(initialViewMode);
   const mobileDialogRef = useRef<HTMLDialogElement>(null);
 
@@ -56,6 +58,7 @@ export function DiscountsPage({ initialViewMode }: { initialViewMode: ViewMode }
           filters={[]}
           brands={brands ?? []}
           state={state}
+          options={options}
           mobileDialogRef={mobileDialogRef}
           resultCount={page?.totalElements}
           busy={isUpdating}
@@ -78,7 +81,7 @@ export function DiscountsPage({ initialViewMode }: { initialViewMode: ViewMode }
                 onClick={() => mobileDialogRef.current?.showModal()}
               />
             </div>
-            <ActiveFilterChips state={state} filters={[]} />
+            <ActiveFilterChips state={state} filters={[]} options={options} />
           </div>
 
           {isError && <ErrorState onRetry={refetch} />}
