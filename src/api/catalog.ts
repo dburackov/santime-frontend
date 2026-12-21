@@ -16,6 +16,7 @@ import type {
  * fetch попал в кэш данных Next; из браузера вызывается без аргумента.
  */
 export interface CatalogFetchOptions {
+  signal?: AbortSignal;
   revalidate?: number;
 }
 

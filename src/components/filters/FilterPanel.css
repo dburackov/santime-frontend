@@ -1,161 +1,323 @@
-.filter-drawer {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
+.desktop-filters {
+  display: none;
+}
+
+body:has(.mobile-filters[open]) {
+  overflow: hidden;
+}
+
+.mobile-filters {
+  display: block;
   visibility: hidden;
   pointer-events: none;
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  height: 85dvh;
+  max-height: 85dvh;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
 }
 
-.filter-drawer--open {
+.mobile-filters[open] {
   visibility: visible;
   pointer-events: auto;
+  animation: mobile-filters-in var(--motion-base);
 }
 
-.filter-drawer__backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  opacity: 0;
-  transition: opacity var(--motion-base);
+.mobile-filters::backdrop {
+  background: var(--color-scrim);
 }
 
-.filter-drawer--open .filter-drawer__backdrop {
-  opacity: 1;
+@keyframes mobile-filters-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
 }
 
-.filter-drawer__sheet {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  max-height: 85vh;
+.mobile-filters__sheet,
+.mobile-filters__main {
   display: flex;
   flex-direction: column;
-  background: var(--color-surface);
-  border-top-left-radius: var(--radius-lg);
-  border-top-right-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
-  transform: translateY(100%);
-  transition: transform var(--motion-base);
-}
-
-.filter-drawer--open .filter-drawer__sheet {
-  transform: translateY(0);
-}
-
-.filter-drawer__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-2) var(--space-4);
-  border-bottom: var(--border);
-  flex-shrink: 0;
-}
-
-.filter-drawer__header h2 {
-  font-size: var(--text-base);
-}
-
-/* Прижимает пару «Сбросить» + крестик вправо: у шапки space-between, и без этого
-   сброс встал бы посередине. */
-.filter-drawer__reset {
-  margin-left: auto;
-  padding: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--color-slate);
-}
-
-.filter-drawer__reset:hover {
-  color: var(--color-accent);
-}
-
-.filter-drawer__body {
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  flex: 1;
+  height: 100%;
   min-height: 0;
 }
 
-.filter-drawer__filters {
-  padding: var(--space-4);
-  padding-bottom: var(--space-16);
+.mobile-filters__main[hidden] {
+  display: none;
+}
+
+.mobile-filters__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  padding: var(--space-2) var(--space-4);
+}
+
+.mobile-filters__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mobile-filters__heading .touch-target {
+  width: var(--space-6);
+  min-width: var(--space-6);
+  flex-shrink: 0;
+}
+
+.mobile-filters__heading h2 {
+  flex: 1;
+  font-size: var(--text-base);
+}
+
+.mobile-filters__reset {
+  padding: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+
+.mobile-filters__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--space-4) calc(var(--space-16) + var(--space-2) + env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+}
+
+.mobile-filters__body .filter-block,
+.filter-option-mobile {
+  border-bottom: var(--border);
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.mobile-filters__body .filter-block:last-child,
+.filter-option-mobile:last-child {
+  margin-bottom: 0;
+}
+
+.mobile-filters__body .filter-block__clear {
+  display: none;
+}
+
+.mobile-filters__body .filter-option-values__row {
+  min-height: var(--space-12);
+  align-items: center;
+  border-bottom: var(--border);
+}
+
+.mobile-filters__body .filter-option-values__row input {
+  margin-top: 0;
+  width: var(--space-5);
+  height: var(--space-5);
+}
+
+.filter-option-mobile__open {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  text-align: left;
+  font-weight: 500;
+}
+
+.filter-option-mobile__open > span {
+  font-size: var(--text-sm);
+}
+
+.filter-option-mobile__open svg {
+  color: var(--color-slate);
+  flex-shrink: 0;
 }
 
 .filter-mobile-bar {
-  position: fixed;
+  position: absolute;
+  bottom: 0;
   left: 0;
   right: 0;
-  bottom: 0;
-  z-index: 41;
   display: flex;
-  align-items: center;
+  background: transparent;
+  pointer-events: none;
   padding: var(--space-3) var(--space-4);
   padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
-  background: var(--color-surface);
-  border-top: var(--border);
 }
 
 .filter-mobile-bar__apply {
   flex: 1;
+  pointer-events: auto;
+  position: relative;
+  overflow: hidden;
+}
+
+.filter-mobile-bar__apply--busy::after,
+.filter-result--busy .filter-result__surface::after {
+  content: '';
+  position: absolute;
+  height: var(--space-1);
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: linear-gradient(90deg, transparent, var(--color-gold), transparent);
+  animation: filter-result-progress 1.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes filter-result-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+.filter-option-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(440px, calc(100% - var(--space-8)));
+  max-height: min(70dvh, 640px);
+  padding: 0;
+  margin: auto;
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.filter-option-dialog__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: min(70dvh, 640px);
+  padding: var(--space-4);
+}
+
+.filter-option-dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.filter-option-dialog__header h2 {
+  font-size: var(--text-lg);
+}
+
+.filter-option-dialog__list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 @media (min-width: 1024px) {
-  .filter-drawer {
-    position: static;
-    visibility: visible;
-    pointer-events: auto;
-    z-index: auto;
+  .mobile-filters {
+    display: none;
+  }
+
+  .desktop-filters {
+    display: flex;
+    flex-direction: column;
+    align-self: flex-start;
     width: 268px;
     flex-shrink: 0;
-  }
-
-  .filter-drawer__backdrop {
-    display: none;
-  }
-
-  .filter-drawer__sheet {
-    position: static;
-    max-height: none;
-    transform: none;
-    transition: none;
-    border-radius: var(--radius);
     border: var(--border);
-    box-shadow: none;
+    border-radius: var(--radius);
+    background: var(--color-surface);
   }
 
-  /* На десктопе шапка шторки не нужна визуально, но display: none выкидывал бы
-     вместе с ней и <h2>Фильтры> из дерева доступности — блок фильтров оставался
-     без метки. Поэтому скрываем её так же, как .visually-hidden: элемент уходит
-     из потока и с экрана, но скринридер его читает. */
-  .filter-drawer__header {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
+  .desktop-filters__body {
+    padding: var(--space-4);
+  }
+
+  .filter-result {
+    flex-shrink: 0;
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    container-name: filter-result;
+    container-type: scroll-state;
+  }
+
+  .filter-result__surface {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--space-12);
+    padding: var(--space-2) var(--space-4);
+    background: var(--color-tint);
+    color: var(--color-accent);
+    border-top: 1px solid var(--color-line-2);
+    border-radius: var(--radius);
     overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
   }
 
-  /* Кнопку закрытия, в отличие от заголовка, убираем совсем: визуально скрытая
-     она осталась бы в порядке обхода Tab, и на десктопе фокус попадал бы на
-     невидимую «Закрыть фильтры», которой тут закрывать нечего. */
-  .filter-drawer__header button {
-    display: none;
+  @container filter-result scroll-state(stuck: bottom) {
+    .filter-result__surface {
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+    }
   }
 
-  .filter-drawer__body {
-    overflow-y: visible;
+  .filter-result__count {
+    flex: 1;
+    font-size: var(--text-sm);
+    font-weight: 600;
   }
 
-  .filter-drawer__filters {
-    padding-bottom: var(--space-4);
+  .filter-result__reset,
+  .filter-result__retry {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--space-8);
+    color: inherit;
+    font-size: var(--text-sm);
   }
 
-  .filter-mobile-bar {
-    display: none;
+  .filter-result__reset {
+    min-width: var(--space-8);
+    justify-content: flex-end;
+  }
+
+  .filter-result--confirm .filter-result__reset {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    justify-content: center;
+    font-weight: 600;
+    overflow: hidden;
+  }
+
+  .filter-result__confirm-label {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    background: var(--color-danger);
+    color: var(--color-on-dark);
+    animation: filter-result-confirm-in var(--motion-base);
+  }
+}
+
+@keyframes filter-result-confirm-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-filters[open],
+  .filter-mobile-bar__apply--busy::after,
+  .filter-result--busy .filter-result__surface::after,
+  .filter-result__confirm-label {
+    animation: none;
   }
 }

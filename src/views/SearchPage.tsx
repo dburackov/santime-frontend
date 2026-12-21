@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef } from 'react';
 import '@/views/CategoryPage.css';
-import { useCatalogProducts } from '@/queries/useCatalogProducts';
+import { useCatalogResults } from '@/queries/useCatalogResults';
 import { useSearchFacets } from '@/queries/useSearchFacets';
 import { useCatalogQueryState } from '@/hooks/useCatalogQueryState';
 import { isUsableSearchTerm } from '@/hooks/catalogQuery';
@@ -11,7 +11,8 @@ import { useViewMode } from '@/hooks/useViewMode';
 import type { ViewMode } from '@/hooks/viewMode';
 import { FilterPanel } from '@/components/filters/FilterPanel';
 import { FilterToggle } from '@/components/filters/FilterToggle';
-import { formatFoundProducts, formatProductsCount } from '@/utils/plural';
+import { ActiveFilterChips } from '@/components/filters/ActiveFilterChips';
+import { formatProductsCount } from '@/utils/plural';
 import { ProductCard } from '@/components/product/ProductCard';
 import { ProductListRow } from '@/components/product/ProductListRow';
 import { ViewToggle } from '@/components/ui/ViewToggle';
@@ -37,13 +38,9 @@ export function SearchPage({ initialViewMode }: { initialViewMode: ViewMode }) {
 
   const { data: facets } = useSearchFacets(term);
   const { viewMode, setViewMode } = useViewMode(initialViewMode);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const mobileDialogRef = useRef<HTMLDialogElement>(null);
 
-  const { data: page, isLoading, isFetching, isError, refetch } = useCatalogProducts(state.query, usable);
-
-  // Два независимых источника ожидания: RSC-навигация после смены URL и дозагрузка
-  // списка react-query. Показанный список устарел, пока идёт любое из них.
-  const isUpdating = state.isPending || (isFetching && !isLoading);
+  const { page, isUpdating, isError, refetch } = useCatalogResults(state, usable);
 
   const heading = (
     <div className="category-page__head">
@@ -51,7 +48,7 @@ export function SearchPage({ initialViewMode }: { initialViewMode: ViewMode }) {
         <h1 className="category-page__title">{term ? `Поиск «${term}»` : 'Поиск'}</h1>
         {usable && page && (
           <span className="category-page__count category-page__count--inline">
-            {formatProductsCount(page.totalElements)}
+            {isUpdating ? 'Обновляем…' : formatProductsCount(page.totalElements)}
           </span>
         )}
       </div>
@@ -81,21 +78,20 @@ export function SearchPage({ initialViewMode }: { initialViewMode: ViewMode }) {
 
       <div className="category-page__layout">
         <FilterPanel
+          key={term}
           filters={[]}
           brands={facets?.brands ?? []}
           categories={facets?.categories ?? []}
           state={state}
-          open={filtersOpen}
-          onClose={() => setFiltersOpen(false)}
+          mobileDialogRef={mobileDialogRef}
           resultCount={page?.totalElements}
+          busy={isUpdating}
+          error={isError}
+          onRetry={refetch}
         />
 
         <div className="category-page__content">
           <div className="category-page__toolbar">
-            <span className="category-page__count">
-              {page ? formatFoundProducts(page.totalElements) : ''}
-            </span>
-
             <div className="category-page__toolbar-left">
               <ViewToggle value={viewMode} onChange={setViewMode} />
               <Select
@@ -106,9 +102,10 @@ export function SearchPage({ initialViewMode }: { initialViewMode: ViewMode }) {
               />
               <FilterToggle
                 hasActiveFilters={state.hasActiveFilters}
-                onClick={() => setFiltersOpen(true)}
+                onClick={() => mobileDialogRef.current?.showModal()}
               />
             </div>
+            <ActiveFilterChips state={state} filters={[]} />
           </div>
 
           {isError && <ErrorState onRetry={refetch} />}

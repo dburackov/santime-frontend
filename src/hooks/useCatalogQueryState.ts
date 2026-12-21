@@ -1,122 +1,156 @@
 'use client';
 
-import { useTransition } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
 import {
   SEARCH_TERM_PARAM,
   buildCatalogQuery,
+  hasInvalidCatalogRange,
   parseCatalogParams,
   type CatalogQueryOptions,
 } from './catalogQuery';
 import { scrollToTop } from '@/utils/scrollToTop';
 import type { CatalogFilterAttributeResponse } from '@/api/types';
 
-/**
- * Кодирует состояние фильтров/сортировки/страницы категории в query-string URL,
- * чтобы список товаров переживал refresh и был доступен по ссылке (api.md п.1.2, ТЗ п.3.2.4).
- *
- * Имена и формат параметров менять нельзя: их напрямую разбирает бэкенд
- * (CatalogProductService.RESERVED_PARAMS плюс произвольные слаги атрибутов),
- * и на них же завязаны уже разосланные ссылки.
- */
+const URL_CHANGE = 'santime-catalog-url-change';
+const DEBOUNCE_MS = 400;
+
+function href(pathname: string, search: string) {
+  return search ? `${pathname}?${search}` : pathname;
+}
+
+function readLocation() {
+  return href(window.location.pathname, new URLSearchParams(window.location.search).toString());
+}
+
+function subscribeLocation(onChange: () => void) {
+  window.addEventListener('popstate', onChange);
+  window.addEventListener(URL_CHANGE, onChange);
+  return () => {
+    window.removeEventListener('popstate', onChange);
+    window.removeEventListener(URL_CHANGE, onChange);
+  };
+}
+
+interface Selection {
+  location: string;
+  draft: string;
+  requested: string;
+}
+
 export function useCatalogQueryState(
   categoryId: number | undefined,
   filters: CatalogFilterAttributeResponse[] | undefined,
   options: CatalogQueryOptions = {},
 ) {
-  const router = useRouter();
   const pathname = usePathname() ?? '';
-  const searchParams = useSearchParams() ?? new URLSearchParams();
-  const [isPending, startTransition] = useTransition();
+  const routeSearch = useSearchParams()?.toString() ?? '';
+  const location = useSyncExternalStore(
+    subscribeLocation,
+    readLocation,
+    () => href(pathname, routeSearch),
+  );
+  const externalSearch = location.split('?').slice(1).join('?');
+  const [selection, setSelection] = useState<Selection>({
+    location,
+    draft: externalSearch,
+    requested: externalSearch,
+  });
 
-  /**
-   * В Next useSearchParams только на чтение, поэтому запись идёт через роутер.
-   * scroll: false сохраняет позицию списка при смене фильтра — раньше это
-   * обеспечивал setSearchParams(..., { replace: true }) в react-router.
-   *
-   * startTransition даёт isPending на время RSC-навигации. Без него смена фильтра
-   * никак не видна: keepPreviousData в useCatalogProducts держит прежний список,
-   * и на медленной сети страница выглядит зависшей.
-   */
-  function commit(next: URLSearchParams) {
-    const qs = next.toString();
-    startTransition(() => {
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  if (selection.location !== location) {
+    const ownCommit = selection.location.split('?')[0] === pathname && href(pathname, selection.requested) === location;
+    setSelection(ownCommit
+      ? { ...selection, location }
+      : { location, draft: externalSearch, requested: externalSearch });
+  }
+
+  const searchParams = new URLSearchParams(selection.draft);
+  const invalidRange = hasInvalidCatalogRange(searchParams, filters);
+  const isPending = !invalidRange && selection.draft !== selection.requested;
+  const parsed = parseCatalogParams(searchParams, filters, options);
+  const query = buildCatalogQuery(categoryId, searchParams, filters, options);
+
+  useEffect(() => {
+    if (!isPending) return;
+    const timer = window.setTimeout(() => {
+      setSelection((current) => current === selection
+        ? { ...current, requested: current.draft }
+        : current);
+    }, DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [selection, isPending]);
+
+  useEffect(() => {
+    const next = href(pathname, selection.requested);
+    if (selection.location.split('?')[0] !== pathname || readLocation() !== selection.location || selection.location === next) return;
+    window.history.replaceState(null, '', next);
+    window.dispatchEvent(new Event(URL_CHANGE));
+  }, [pathname, selection.location, selection.requested]);
+
+  function updateParams(
+    patch: Record<string, string | undefined> | ((params: URLSearchParams) => Record<string, string | undefined>),
+    updateOptions: { resetPage?: boolean; debounce?: boolean } = {},
+  ) {
+    setSelection((current) => {
+      const next = new URLSearchParams(current.draft);
+      const changes = typeof patch === 'function' ? patch(next) : patch;
+      for (const [key, value] of Object.entries(changes)) {
+        if (value === undefined || value === '') next.delete(key);
+        else next.set(key, value);
+      }
+      next.delete('inStock');
+      if (updateOptions.resetPage !== false) next.delete('page');
+      const draft = next.toString();
+      if (draft === current.draft) return current;
+      const defer = updateOptions.debounce || hasInvalidCatalogRange(next, filters);
+      return { ...current, draft, requested: defer ? current.requested : draft };
     });
   }
 
-  const {
-    sort,
-    page,
-    priceMin,
-    priceMax,
-    inStock,
-    inStockRaw,
-    brandIds,
-    categoryIds,
-    term,
-    attributeFilters,
-    attributeRangeFilters,
-  } = parseCatalogParams(searchParams, filters, options);
-
-  const query = buildCatalogQuery(categoryId, searchParams, filters, options);
-
-  function updateParams(patch: Record<string, string | undefined>, options: { resetPage?: boolean } = {}) {
-    const next = new URLSearchParams(searchParams.toString());
-    for (const [key, value] of Object.entries(patch)) {
-      if (value === undefined || value === '') next.delete(key);
-      else next.set(key, value);
-    }
-    if (options.resetPage !== false) next.delete('page');
-    commit(next);
+  function flush() {
+    setSelection((current) => {
+      if (current.draft === current.requested || hasInvalidCatalogRange(new URLSearchParams(current.draft), filters)) return current;
+      return { ...current, requested: current.draft };
+    });
   }
 
-  /** Строка поиска — не фильтр, а сама страница: сбросить её вместе с фильтрами значило бы
-   * оставить /search без запроса. */
   function resetAllFilters() {
-    const next = new URLSearchParams();
-    const currentTerm = searchParams.get(SEARCH_TERM_PARAM);
-    if (options.readSearchTerm && currentTerm) next.set(SEARCH_TERM_PARAM, currentTerm);
-    commit(next);
+    setSelection((current) => {
+      const previous = new URLSearchParams(current.draft);
+      const next = new URLSearchParams();
+      const sort = previous.get('sort');
+      const term = previous.get(SEARCH_TERM_PARAM);
+      if (sort) next.set('sort', sort);
+      if (options.readSearchTerm && term) next.set(SEARCH_TERM_PARAM, term);
+      const draft = next.toString();
+      return { ...current, draft, requested: draft };
+    });
   }
 
   function setPage(nextPage: number) {
-    const next = new URLSearchParams(searchParams.toString());
-    if (nextPage <= 0) next.delete('page');
-    else next.set('page', String(nextPage + 1));
-    commit(next);
-    // Смена фильтра позицию сохраняет (scroll: false выше), а смена страницы — нет:
-    // иначе новая страница открывается с середины списка.
+    updateParams({ page: nextPage > 0 ? String(nextPage + 1) : undefined }, { resetPage: false });
     scrollToTop();
   }
 
   const hasActiveFilters =
-    Object.keys(attributeFilters).length > 0 ||
-    Object.keys(attributeRangeFilters).length > 0 ||
-    priceMin !== undefined ||
-    priceMax !== undefined ||
-    inStockRaw === 'false' ||
-    brandIds.length > 0 ||
-    categoryIds.length > 0;
+    Object.keys(parsed.attributeFilters).length > 0 ||
+    Object.keys(parsed.attributeRangeFilters).length > 0 ||
+    Boolean(searchParams.get('priceMin')) ||
+    Boolean(searchParams.get('priceMax')) ||
+    parsed.brandIds.length > 0 ||
+    parsed.categoryIds.length > 0;
 
   return {
+    ...parsed,
     query,
-    sort,
-    page,
-    priceMin,
-    priceMax,
-    inStock,
-    brandIds,
-    categoryIds,
-    term,
-    attributeFilters,
-    attributeRangeFilters,
     searchParams,
     updateParams,
     resetAllFilters,
     setPage,
+    flush,
     hasActiveFilters,
     isPending,
+    invalidRange,
   };
 }
 

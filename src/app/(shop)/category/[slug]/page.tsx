@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import { getCategories, getCategoryBrands, getCategoryFilters, getProducts } from '@/api/catalog';
-import { buildCatalogQuery } from '@/hooks/catalogQuery';
+import { buildCatalogQuery, hasInvalidCatalogRange } from '@/hooks/catalogQuery';
 import { buildBreadcrumbJsonLd } from '@/utils/productJsonLd';
 import { buildCategoryPath } from '@/utils/categoryTree';
 import { resolveCategoryMeta } from '@/utils/seo';
@@ -118,7 +118,8 @@ export default async function Page({
     }),
   ]);
 
-  const query = buildCatalogQuery(category.id, toURLSearchParams(await searchParams), filters);
+  const catalogParams = toURLSearchParams(await searchParams);
+  const query = buildCatalogQuery(category.id, catalogParams, filters);
 
   // Режим отображения нужен уже здесь: сетка и список — разные компоненты, и
   // без него сервер отдал бы сетку, а клиент перерисовал бы её в список после
@@ -126,10 +127,12 @@ export default async function Page({
   // force-dynamic.
   const viewMode = parseViewMode((await cookies()).get(VIEW_MODE_COOKIE)?.value);
 
-  await queryClient.prefetchQuery({
-    queryKey: ['catalog-products', query],
-    queryFn: () => getProducts(query),
-  });
+  if (!hasInvalidCatalogRange(catalogParams, filters)) {
+    await queryClient.prefetchQuery({
+      queryKey: ['catalog-products', query],
+      queryFn: () => getProducts(query),
+    });
+  }
 
   const crumbs = buildBreadcrumbJsonLd([
     { name: 'Главная', path: '/' },

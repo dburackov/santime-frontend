@@ -26,6 +26,7 @@ export class ApiError extends Error {
 }
 
 export interface RequestOptions {
+  signal?: AbortSignal;
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   searchParams?: { [key: string]: string | number | boolean | undefined | null };
@@ -65,6 +66,7 @@ async function doFetch(path: string, options: RequestOptions): Promise<Response>
 
   return fetch(url, {
     method: options.method ?? 'GET',
+    signal: options.signal,
     // для FormData браузер сам проставит Content-Type с корректным boundary
     headers: buildHeaders(Boolean(options.body) && !isFormData),
     body: isFormData ? (options.body as FormData) : options.body ? JSON.stringify(options.body) : undefined,

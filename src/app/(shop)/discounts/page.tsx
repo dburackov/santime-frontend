@@ -2,9 +2,8 @@ import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import { getDiscountedBrands, getProducts } from '@/api/catalog';
-import { buildCatalogQuery } from '@/hooks/catalogQuery';
-import { DISCOUNTS_PAGE_OPTIONS } from '@/queries/discountsQuery';
-import { DISCOUNTED_BRANDS_QUERY_KEY } from '@/queries/useDiscountedBrands';
+import { buildCatalogQuery, hasInvalidCatalogRange } from '@/hooks/catalogQuery';
+import { DISCOUNTS_PAGE_OPTIONS, DISCOUNTED_BRANDS_QUERY_KEY } from '@/queries/discountsQuery';
 import { createServerQueryClient } from '@/app/query-client';
 import { VIEW_MODE_COOKIE, parseViewMode } from '@/hooks/viewMode';
 import { OG_IMAGE, SITE_NAME } from '@/config/siteInfo';
@@ -53,12 +52,13 @@ function toURLSearchParams(input: SearchParams): URLSearchParams {
 export default async function Page({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const queryClient = createServerQueryClient();
 
-  const query = buildCatalogQuery(undefined, toURLSearchParams(await searchParams), [], DISCOUNTS_PAGE_OPTIONS);
+  const catalogParams = toURLSearchParams(await searchParams);
+  const query = buildCatalogQuery(undefined, catalogParams, [], DISCOUNTS_PAGE_OPTIONS);
 
   const viewMode = parseViewMode((await cookies()).get(VIEW_MODE_COOKIE)?.value);
 
   await Promise.all([
-    queryClient.prefetchQuery({
+    !hasInvalidCatalogRange(catalogParams, []) && queryClient.prefetchQuery({
       queryKey: ['catalog-products', query],
       queryFn: () => getProducts(query),
     }),

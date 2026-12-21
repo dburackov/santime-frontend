@@ -5,6 +5,7 @@ import { getProducts, getSearchFacets } from '@/api/catalog';
 import {
   SEARCH_TERM_PARAM,
   buildCatalogQuery,
+  hasInvalidCatalogRange,
   isUsableSearchTerm,
   normalizeSearchTerm,
 } from '@/hooks/catalogQuery';
@@ -62,7 +63,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   // поэтому серверная разметка и первый клиентский рендер совпадают по построению.
   if (isUsableSearchTerm(term)) {
     await Promise.all([
-      queryClient.prefetchQuery({
+      !hasInvalidCatalogRange(params, []) && queryClient.prefetchQuery({
         queryKey: ['catalog-products', query],
         queryFn: () => getProducts(query),
       }),

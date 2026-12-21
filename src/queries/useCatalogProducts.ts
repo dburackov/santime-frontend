@@ -8,7 +8,7 @@ import type { CatalogProductsQuery } from '@/api/types';
 export function useCatalogProducts(query: CatalogProductsQuery, enabled = true) {
   return useQuery({
     queryKey: ['catalog-products', query],
-    queryFn: () => getProducts(query),
+    queryFn: ({ signal }) => getProducts(query, { signal }),
     enabled,
     staleTime: STOREFRONT_STALE_TIME,
     placeholderData: keepPreviousData,

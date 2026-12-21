@@ -44,7 +44,6 @@ export interface PageResponse<T> {
 
 export interface CatalogFilterOption {
   value: string;
-  count: number;
 }
 
 export interface CatalogFilterAttributeResponse {
@@ -118,7 +117,6 @@ export interface SearchCategoryFacetResponse {
   id: number;
   name: string;
   slug: string;
-  count: number;
 }
 
 export interface SearchFacetsResponse {

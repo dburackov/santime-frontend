@@ -65,7 +65,6 @@ export function buildCatalogQuery(
     brandIds: parsed.brandIds,
     priceMin: parsed.priceMin,
     priceMax: parsed.priceMax,
-    inStock: parsed.inStock || undefined,
     ...(options.discounted ? { discounted: true } : {}),
     sort: parsed.sort,
     page: parsed.page,
@@ -89,10 +88,8 @@ export function parseCatalogParams(
   const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam - 1 : 0;
   const priceMinRaw = searchParams.get('priceMin');
   const priceMaxRaw = searchParams.get('priceMax');
-  const priceMin = priceMinRaw ? Number(priceMinRaw) : undefined;
-  const priceMax = priceMaxRaw ? Number(priceMaxRaw) : undefined;
-  const inStockRaw = searchParams.get('inStock');
-  const inStock = inStockRaw === null ? true : inStockRaw === 'true';
+  const priceMin = parseRangeNumber(priceMinRaw);
+  const priceMax = parseRangeNumber(priceMaxRaw);
   const brandIdsRaw = searchParams.get('brandIds');
   const brandIds = brandIdsRaw ? brandIdsRaw.split(',').map(Number).filter((n) => !Number.isNaN(n)) : [];
   const categoryIdsRaw = searchParams.get('categoryIds');
@@ -108,10 +105,10 @@ export function parseCatalogParams(
     if (attribute.type === 'NUMBER') {
       const min = searchParams.get(`${attribute.slug}_min`);
       const max = searchParams.get(`${attribute.slug}_max`);
-      if (min !== null || max !== null) {
+      if (min || max) {
         attributeRangeFilters[attribute.slug] = {
-          min: min !== null ? Number(min) : undefined,
-          max: max !== null ? Number(max) : undefined,
+          min: parseRangeNumber(min),
+          max: parseRangeNumber(max),
         };
       }
     } else {
@@ -125,12 +122,33 @@ export function parseCatalogParams(
     page,
     priceMin,
     priceMax,
-    inStock,
-    inStockRaw,
     brandIds,
     categoryIds,
     term,
     attributeFilters,
     attributeRangeFilters,
   };
+}
+
+function parseRangeNumber(raw: string | null): number | undefined {
+  if (raw === null || raw.trim() === '') return undefined;
+  const value = Number(raw.replace(',', '.'));
+  return /^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(raw.trim()) && Number.isFinite(value)
+    ? value
+    : undefined;
+}
+
+export function hasInvalidCatalogRange(
+  params: ReadableParams,
+  filters: CatalogFilterAttributeResponse[] | undefined,
+): boolean {
+  const keys = ['priceMin', 'priceMax', ...(filters ?? [])
+    .filter((attribute) => attribute.type === 'NUMBER')
+    .flatMap((attribute) => [`${attribute.slug}_min`, `${attribute.slug}_max`])];
+  return keys.some((key) => {
+    const raw = params.get(key);
+    if (raw === null || raw === '') return false;
+    const value = parseRangeNumber(raw);
+    return value === undefined || ((key === 'priceMin' || key === 'priceMax') && value < 0);
+  });
 }

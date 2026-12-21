@@ -38,7 +38,7 @@
 .category-page__layout {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
 
 /* На телефоне панель встаёт вровень с краями экрана: поле контейнера и поле панели
@@ -58,17 +58,23 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   margin-bottom: var(--space-3);
   padding-bottom: var(--space-3);
   border-bottom: var(--border);
 }
 
-/* Два места под счётчик: на мобильном он стоит строкой с заголовком, на десктопе —
-   в тулбаре. Оба варианта в разметке, видимость решает медиазапрос: ветвить рендер
-   по ширине нельзя, первый клиентский рендер обязан совпасть с серверным. */
-.category-page__count {
+.category-page__toolbar > .filter-chips {
   display: none;
+}
+
+.category-page__toolbar .filter-chip {
+  flex: 0 0 auto;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.category-page__count {
   font-size: var(--text-sm);
   color: var(--color-slate);
   white-space: nowrap;
@@ -174,36 +180,17 @@
     gap: var(--space-8) var(--space-5);
   }
 
-  .category-page__count {
-    display: block;
-  }
+}
 
-  /* К левому краю группа прижата только на мобильном, где счётчик уехал к
-     заголовку. Здесь он снова в тулбаре слева, а контролы — справа. */
-  .category-page__toolbar-left {
-    margin-left: auto;
+@media (min-width: 1024px) {
+  .category-page__toolbar > .filter-chips {
+    display: contents;
   }
 
   .category-page__count--inline {
     display: none;
   }
 
-  /* В разметке порядок мобильный (вид, сортировка, фильтры) — здесь он становится
-     десктопным. Фильтры крайние справа на всех ширинах, где они вообще видны. */
-  .category-page__toolbar-left .searchable-select {
-    order: 1;
-  }
-
-  .category-page__toolbar-left .view-toggle {
-    order: 2;
-  }
-
-  .category-page__toolbar-left .filter-toggle {
-    order: 3;
-  }
-}
-
-@media (min-width: 1024px) {
   .category-page__layout {
     flex-direction: row;
     align-items: flex-start;

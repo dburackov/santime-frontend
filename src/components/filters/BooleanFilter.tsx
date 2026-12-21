@@ -1,29 +1,24 @@
 import type { CatalogFilterAttributeResponse } from '@/api/types';
-import './Filters.css';
+import type { CatalogQueryState } from '@/hooks/useCatalogQueryState';
+import { FilterBlock } from './FilterBlock';
 
-interface BooleanFilterProps {
+export function BooleanFilter({ attribute, state }: {
   attribute: CatalogFilterAttributeResponse;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}
+  state: CatalogQueryState;
+}) {
+  const value = state.attributeFilters[attribute.slug];
 
-export function BooleanFilter({ attribute, checked, onChange }: BooleanFilterProps) {
   return (
-    <div className="filter-block">
-      <label className="toggle-row">
-        <span>{attribute.name}</span>
-        <span className="toggle">
-          <input
-            type="checkbox"
-            checked={checked}
-            onChange={(e) => onChange(e.target.checked)}
-            className="visually-hidden"
-          />
-          <span className="toggle__track" aria-hidden="true">
-            <span className="toggle__knob" />
-          </span>
-        </span>
-      </label>
-    </div>
+    <FilterBlock title={attribute.name} active={value !== undefined}
+      onClear={() => state.updateParams({ [attribute.slug]: undefined })}>
+      <div className="filter-boolean" role="group" aria-label={attribute.name}>
+        {(['true', 'false'] as const).map((option) => (
+          <button key={option} type="button" aria-pressed={value === option}
+            onClick={() => state.updateParams((params) => ({ [attribute.slug]: params.get(attribute.slug) === option ? undefined : option }))}>
+            {option === 'true' ? 'Да' : 'Нет'}
+          </button>
+        ))}
+      </div>
+    </FilterBlock>
   );
 }
