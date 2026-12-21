@@ -6,8 +6,8 @@ export function NumberRangeFilter({ attribute, state }: {
   attribute: CatalogFilterAttributeResponse;
   state: CatalogQueryState;
 }) {
-  const values = attribute.values ?? [];
-  if (values.length === 0) return null;
+  const { min, max } = attribute;
+  if (min == null || max == null) return null;
 
   return (
     <RangeFields
@@ -15,8 +15,8 @@ export function NumberRangeFilter({ attribute, state }: {
       unit={attribute.unit ?? undefined}
       minKey={`${attribute.slug}_min`}
       maxKey={`${attribute.slug}_max`}
-      minPlaceholder={values[0]}
-      maxPlaceholder={values[values.length - 1]}
+      minPlaceholder={min}
+      maxPlaceholder={max}
       state={state}
     />
   );

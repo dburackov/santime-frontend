@@ -46,7 +46,7 @@ export function getOptionFilters({ filters, brands, categories, state }: FilterD
     ...filters.filter((attribute) => attribute.type === 'OPTION').map((attribute) => option(
       attribute.slug,
       attribute.name,
-      (attribute.options ?? []).map(({ value }) => ({ value, label: value })),
+      (attribute.options ?? []).map((value) => ({ value, label: value })),
       (state.attributeFilters[attribute.slug] ?? '').split('|').filter(Boolean),
       '|',
     )),

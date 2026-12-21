@@ -42,17 +42,14 @@ export interface PageResponse<T> {
 
 // ---- Каталог (публичное API) ----
 
-export interface CatalogFilterOption {
-  value: string;
-}
-
 export interface CatalogFilterAttributeResponse {
   name: string;
   slug: string;
   type: AttributeType;
   unit: string | null;
-  options: CatalogFilterOption[] | null;
-  values: string[] | null;
+  options: string[] | null;
+  min: string | null;
+  max: string | null;
 }
 
 /**
