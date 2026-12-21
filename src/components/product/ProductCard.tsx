@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { DiscountBadge } from './DiscountBadge';
 import './ProductCard.css';
 import { ProductPhotoSlider } from '@/components/ui/ProductPhotoSlider';
 import { Price } from '@/components/ui/Price';
@@ -9,11 +10,13 @@ import type { VariantCardResponse } from '@/api/types';
 
 interface ProductCardProps {
   variant: VariantCardResponse;
+  featured?: boolean;
 }
 
-export function ProductCard({ variant }: ProductCardProps) {
+export function ProductCard({ variant, featured = false }: ProductCardProps) {
   return (
-    <div className="product-card">
+    <div className={featured ? 'product-card product-card--featured' : 'product-card'}>
+      <DiscountBadge price={variant.price} oldPrice={variant.oldPrice} />
       {/* Своя ссылка у фото, а не растянутый ::after: зоны наведения слайдера обязаны лежать
           выше него, иначе указатель достаётся псевдоэлементу и mouseenter до зон не доходит.
           Клик по зоне всплывает до этой ссылки, так что фото по-прежнему ведёт в товар.

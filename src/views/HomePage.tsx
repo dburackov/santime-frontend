@@ -14,7 +14,7 @@ import { CategoryTile } from '@/components/catalog/CategoryTile';
 import { PromoSlider } from '@/components/layout/PromoSlider';
 import { HeroKits } from '@/components/home/HeroKits';
 import { HomeTrustDialog } from '@/components/home/HomeTrustDialog';
-import { ArrowRightIcon, CardIcon, CheckIcon, HeadsetIcon, ShieldIcon, TruckIcon } from '@/components/ui/icons';
+import { ArrowRightIcon, CardIcon, CheckIcon, ChevronRightIcon, HeadsetIcon, ShieldIcon, TruckIcon } from '@/components/ui/icons';
 
 const TRUST_ITEMS = [
   { icon: TruckIcon, title: 'Быстрая доставка', description: 'По Минску и всей Беларуси', to: '/delivery' },
@@ -44,8 +44,6 @@ export function HomePage() {
   return (
     <div>
       <section className="hero">
-        <span className="hero__shine" aria-hidden="true" />
-
         <div className="container hero__content">
           <div className="hero__intro">
             <h1 className="hero__title">
@@ -81,10 +79,7 @@ export function HomePage() {
 
       <section className="container home-categories" id="categories">
         <div className="home-section-head">
-          <h2 className="home-section-head__title">
-            <span className="home-section-head__bar" aria-hidden="true" />
-            Категории
-          </h2>
+          <h2 className="home-section-head__title">Категории</h2>
           <Link href="/catalog" className="home-section-head__link">
             Весь каталог
             <ArrowRightIcon width={14} height={14} />
@@ -103,13 +98,10 @@ export function HomePage() {
       </section>
 
       {(discounts.length > 0 || discountsError) && (
-        <section className="home-section home-section--tinted">
+        <section className="home-section home-section--discounts">
           <div className="container home-section__inner">
             <div className="home-section-head">
-              <h2 className="home-section-head__title">
-                <span className="home-section-head__bar home-section-head__bar--danger" aria-hidden="true" />
-                Скидки
-              </h2>
+              <h2 className="home-section-head__title">Скидки</h2>
               <Link href="/discounts" className="home-section-head__link">
                 Все скидки
                 <ArrowRightIcon width={14} height={14} />
@@ -121,7 +113,7 @@ export function HomePage() {
             ) : (
               <div className="home-section__grid">
                 {discounts.map((variant) => (
-                  <ProductCard key={variant.variantId} variant={variant} />
+                  <ProductCard featured key={variant.variantId} variant={variant} />
                 ))}
               </div>
             )}
@@ -133,10 +125,7 @@ export function HomePage() {
         <section className="home-section">
           <div className="container home-section__inner">
             <div className="home-section-head">
-              <h2 className="home-section-head__title">
-                <span className="home-section-head__bar home-section-head__bar--accent" aria-hidden="true" />
-                Хиты продаж
-              </h2>
+              <h2 className="home-section-head__title">Хиты продаж</h2>
               <Link href="/catalog" className="home-section-head__link">
                 Все товары
                 <ArrowRightIcon width={14} height={14} />
@@ -148,7 +137,7 @@ export function HomePage() {
             ) : (
               <div className="home-section__grid">
                 {(hits ?? []).map((variant) => (
-                  <ProductCard key={variant.variantId} variant={variant} />
+                  <ProductCard featured key={variant.variantId} variant={variant} />
                 ))}
               </div>
             )}
@@ -156,35 +145,51 @@ export function HomePage() {
         </section>
       )}
 
-      <section className="home-trust">
-        <div className="container home-trust__grid">
-          {TRUST_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const content = (
-              <>
-                <span className="home-trust__icon">
-                  <Icon width={22} height={22} />
-                </span>
-                <span className="home-trust__title">{item.title}</span>
-                <span className="home-trust__description">{item.description}</span>
-              </>
-            );
-            return 'to' in item ? (
-              <Link key={item.title} href={item.to} className="home-trust__item home-trust__item--link">
-                {content}
-              </Link>
-            ) : (
-              <button
-                key={item.title}
-                type="button"
-                className="home-trust__item home-trust__item--link"
-                aria-haspopup="dialog"
-                onClick={() => (item.dialog === 'warranty' ? warrantyDialog : supportDialog).current?.showModal()}
-              >
-                {content}
-              </button>
-            );
-          })}
+      <section className="home-about" aria-labelledby="about-title">
+        <div className="container home-about__inner">
+          <div className="home-about__intro">
+            <h2 className="home-section-head__title" id="about-title">О магазине</h2>
+            <p>
+              Santime — интернет-магазин сантехники в Минске. У нас широкий выбор смесителей,
+              кухонных моек и готовых комплектов для ванной. При подборе ассортимента мы уделяем
+              особое внимание качеству материалов и надёжности изделий. На каждый товар действует гарантия.
+            </p>
+            <p>
+              Подберём сантехнику с учётом ваших пожеланий и бюджета. Поможем сравнить модели,
+              сверить размеры и разобраться, что входит в комплект и что ещё понадобится для установки.
+            </p>
+          </div>
+
+          <div className="home-trust">
+            {TRUST_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const content = (
+                <>
+                  <span className="home-trust__icon">
+                    <Icon width={22} height={22} />
+                  </span>
+                  <span className="home-trust__title">{item.title}</span>
+                  <span className="home-trust__description">{item.description}</span>
+                  <ChevronRightIcon className="home-trust__arrow" width={16} height={16} aria-hidden="true" />
+                </>
+              );
+              return 'to' in item ? (
+                <Link key={item.title} href={item.to} className="home-trust__item">
+                  {content}
+                </Link>
+              ) : (
+                <button
+                  key={item.title}
+                  type="button"
+                  className="home-trust__item"
+                  aria-haspopup="dialog"
+                  onClick={() => (item.dialog === 'warranty' ? warrantyDialog : supportDialog).current?.showModal()}
+                >
+                  {content}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
 

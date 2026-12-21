@@ -11,6 +11,8 @@
   --color-gold: #B08D57;
   --color-line: #E7E5E1;
   --color-danger: #B3261E;
+  --color-sale-badge: #BE302D;
+  --color-sale-bg: #E5EDF3;
   --color-success: #2E6B4F;
   /* Положительный статус на светлой плашке: «Бесплатно», «В наличии». Пара фон/рамка/текст,
      а не один --color-success, потому что плашка должна читаться и в тёмной теме. */
@@ -75,6 +77,7 @@
   --color-hero-1: #132B41;
   --color-hero-2: #1D3F5E;
   --color-hero-3: #255578;
+  --gradient-hero: linear-gradient(115deg, var(--color-hero-1) 15%, var(--color-hero-2) 80%, var(--color-hero-3));
   --color-hero-glow: rgba(87, 150, 201, 0.55);
 
   --color-header-bg: rgba(255, 255, 255, 0.92);
@@ -156,6 +159,8 @@
   --color-gold: #C9A66E;
   --color-line: #33383D;
   --color-danger: #E5695F;
+  --color-sale-badge: #BE302D;
+  --color-sale-bg: #26343F;
   --color-success: #5FA684;
   --color-ok-bg: #16261B;
   --color-ok-border: #3F7A50;
@@ -194,6 +199,7 @@
   --color-hero-1: #0D1417;
   --color-hero-2: #16242E;
   --color-hero-3: #22394B;
+  --gradient-hero: linear-gradient(115deg, var(--color-hero-1) 15%, var(--color-hero-2) 80%, var(--color-hero-3));
   --color-hero-glow: rgba(92, 135, 170, 0.42);
 
   --color-header-bg: rgba(29, 33, 36, 0.92);

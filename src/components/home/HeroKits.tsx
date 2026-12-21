@@ -46,7 +46,7 @@ export function HeroKits() {
             image={kit.images?.[0]}
             alt={kit.name}
             size="card"
-            sizes="(max-width: 639px) 110px, 150px"
+            sizes="(max-width: 639px) 120px, 216px"
             priority
           />
         </Link>

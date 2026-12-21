@@ -268,7 +268,7 @@
 @media (min-width: 1024px) {
   .header__util-bar {
     display: block;
-    background: var(--color-bar);
+    background: var(--gradient-hero);
     color: var(--color-on-dark);
   }
 

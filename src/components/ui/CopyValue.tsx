@@ -6,7 +6,13 @@ import { CheckIcon, CopyIcon } from './icons';
 
 const FEEDBACK_MS = 1600;
 
-export function CopyValue({ value, title }: { value: string; title: string }) {
+interface CopyValueProps {
+  value: string;
+  title: string;
+  feedback?: string;
+}
+
+export function CopyValue({ value, title, feedback = 'Скопировано' }: CopyValueProps) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 
@@ -33,7 +39,7 @@ export function CopyValue({ value, title }: { value: string; title: string }) {
       )}
       {copied && (
         <span className="copy__tooltip" role="status">
-          Скопировано
+          {feedback}
         </span>
       )}
     </button>

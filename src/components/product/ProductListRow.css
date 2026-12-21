@@ -17,6 +17,7 @@
 /* Раскладка «фото + текст» переехала сюда со ссылки: фото теперь её сосед, а не потомок —
    слайдеру нужна собственная ссылка (см. ProductCard). */
 .product-row__lead {
+  position: relative;
   display: flex;
   gap: var(--space-4);
   min-width: 0;

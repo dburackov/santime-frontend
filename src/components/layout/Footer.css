@@ -3,7 +3,6 @@
 .footer {
   background: var(--color-bar);
   color: var(--color-on-dark);
-  border-top: 3px solid var(--color-gold);
 }
 
 .footer__inner {

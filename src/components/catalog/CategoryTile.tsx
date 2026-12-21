@@ -12,7 +12,7 @@ interface CategoryTileProps {
 export function CategoryTile({ category }: CategoryTileProps) {
   return (
     <Link href={`/category/${category.slug}`} className="home-category-tile">
-      <ProductPhoto image={category.image} alt="" size="thumb" />
+      <ProductPhoto image={category.image} alt="" size="tile" sizes="(max-width: 639px) 76px, 104px" />
       <span className="home-category-tile__text">
         <span className="home-category-tile__name">{category.name}</span>
         {category.productCount > 0 && (

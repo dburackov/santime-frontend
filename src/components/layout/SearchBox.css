@@ -18,6 +18,8 @@
 }
 
 .search-box__icon {
+  display: flex;
+  cursor: text;
   color: var(--color-accent-2);
   flex-shrink: 0;
 }

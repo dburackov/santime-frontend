@@ -3,6 +3,7 @@
 import { useRef } from 'react';
 import './PromoSlider.css';
 import { usePublicPromoCodes } from '@/queries/usePublicPromoCodes';
+import { CopyValue } from '@/components/ui/CopyValue';
 import { useCarousel } from '@/hooks/useCarousel';
 import { ChevronLeftIcon, ChevronRightIcon } from '@/components/ui/icons';
 
@@ -92,7 +93,10 @@ export function PromoSlider() {
             )}
             <div className="promo-slider__copy">
               {current.description && <strong>{current.description}</strong>}
-              <span>По промокоду <b className="promo-slider__code">{current.code}</b></span>
+              <span>
+                По промокоду{' '}
+                <CopyValue value={current.code} title="Скопировать промокод" feedback="Промокод скопирован" />
+              </span>
             </div>
           </div>
         </div>

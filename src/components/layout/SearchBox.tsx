@@ -89,8 +89,10 @@ export function SearchBox({ autoFocus, onNavigate, onClose, inputId }: SearchBox
 
   return (
     <form className="search-box" role="search" ref={rootRef} onSubmit={handleSubmit}>
-      <SearchIcon width={16} height={16} className="search-box__icon" />
-      <label className="visually-hidden" htmlFor={fieldId}>Поиск товаров</label>
+      <label className="search-box__icon" htmlFor={fieldId}>
+        <SearchIcon width={16} height={16} />
+        <span className="visually-hidden">Поиск товаров</span>
+      </label>
       <input
         ref={inputRef}
         id={fieldId}
@@ -99,7 +101,10 @@ export function SearchBox({ autoFocus, onNavigate, onClose, inputId }: SearchBox
         placeholder="Поиск товаров"
         value={query}
         autoFocus={autoFocus}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setOpen(true);
+        }}
         onFocus={() => setOpen(true)}
       />
 

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { DiscountBadge } from './DiscountBadge';
 import './ProductListRow.css';
 import { ProductPhotoSlider } from '@/components/ui/ProductPhotoSlider';
 import { Price } from '@/components/ui/Price';
@@ -24,6 +25,7 @@ export function ProductListRow({ variant, displayAttributes = [] }: ProductListR
           остальным содержимым, а зонам наведения нужна собственная ссылка (см. ProductCard).
           Флекс-раскладка «фото + текст» переехала с product-row__link на product-row__lead. */}
       <div className="product-row__lead">
+        <DiscountBadge price={variant.price} oldPrice={variant.oldPrice} />
         <Link
           href={`/product/${variant.variantSlug}`}
           className="product-row__photo"

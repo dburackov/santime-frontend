@@ -13,20 +13,8 @@
 }
 
 .info-blocks__heading {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   font-size: 1.25rem;
   letter-spacing: -0.015em;
-}
-
-.info-blocks__heading::before {
-  content: '';
-  width: 4px;
-  height: 20px;
-  flex-shrink: 0;
-  border-radius: 3px;
-  background: var(--color-gold);
 }
 
 .info-blocks__grid {
