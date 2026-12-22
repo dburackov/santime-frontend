@@ -9,6 +9,7 @@
   --color-accent: #1D3F5E;
   --color-accent-hover: #16324b;
   --color-gold: #B08D57;
+  --color-on-gold: #092452;
   --color-line: #E7E5E1;
   --color-danger: #B3261E;
   --color-sale-badge: #BE302D;
@@ -154,13 +155,14 @@
   --color-surface: #1D2124;
   --color-ink: #F2F1EE;
   --color-slate: #9AA1AB;
-  --color-accent: #5C87AA;
+  --color-accent: #6490B3;
   --color-accent-hover: #6f9abd;
   --color-gold: #C9A66E;
+  --color-on-gold: #101D2A;
   --color-line: #33383D;
   --color-danger: #E5695F;
   --color-sale-badge: #BE302D;
-  --color-sale-bg: #26343F;
+  --color-sale-bg: var(--color-bar);
   --color-success: #5FA684;
   --color-ok-bg: #16261B;
   --color-ok-border: #3F7A50;

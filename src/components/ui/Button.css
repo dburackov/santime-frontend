@@ -35,14 +35,14 @@
    перестаёт читаться как основное действие. */
 .btn--gold {
   background: var(--color-gold);
-  color: #fff;
+  color: var(--color-on-gold);
   font-weight: 600;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 .btn--gold:hover:not(:disabled) {
   background: var(--color-gold-hover);
-  color: #fff;
+  color: var(--color-on-gold);
 }
 
 .btn--secondary {

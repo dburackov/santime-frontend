@@ -47,13 +47,13 @@
 
 .info-contact-strip__button--gold {
   background: var(--color-gold);
-  color: #fff;
+  color: var(--color-on-gold);
   font-weight: 600;
 }
 
 .info-contact-strip__button--gold:hover {
   background: var(--color-gold-hover);
-  color: #fff;
+  color: var(--color-on-gold);
 }
 
 .info-contact-strip__button--outline {
