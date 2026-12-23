@@ -6,7 +6,7 @@ import { buildCatalogQuery, hasInvalidCatalogRange } from '@/hooks/catalogQuery'
 import { buildBreadcrumbJsonLd } from '@/utils/productJsonLd';
 import { buildCategoryPath } from '@/utils/categoryTree';
 import { resolveCategoryMeta } from '@/utils/seo';
-import { OG_IMAGE, SITE_NAME } from '@/config/siteInfo';
+import { getSite } from '@/config/siteInfo';
 import { createServerQueryClient } from '@/app/query-client';
 import type { ViewMode } from '@/hooks/viewMode';
 import { CategoryPage } from '@/views/CategoryPage';
@@ -37,12 +37,13 @@ export function toURLSearchParams(input: SearchParams): URLSearchParams {
 export async function getCategoryMetadata(
   slug: string,
   searchParams: URLSearchParams,
-  opts: CatalogFetchOptions = {},
+  opts: CatalogFetchOptions & { store: string },
 ): Promise<Metadata> {
   const { category } = await findCategory(slug, opts);
   if (!category) return { title: 'Категория не найдена' };
 
-  const { title, description } = resolveCategoryMeta(category);
+  const site = getSite(opts.store);
+  const { title, description } = resolveCategoryMeta(category, site.name);
   const path = `/category/${category.slug}`;
 
   // Комбинаций фильтров бесконечно много, а контент у них почти одинаковый.
@@ -58,10 +59,10 @@ export async function getCategoryMetadata(
       title,
       description,
       url: path,
-      siteName: SITE_NAME,
+      siteName: site.name,
       locale: 'ru_BY',
       type: 'website',
-      images: [OG_IMAGE],
+      images: [site.image],
     },
     ...(hasFilters ? { robots: { index: false, follow: true } } : {}),
   };
@@ -71,12 +72,12 @@ export async function renderCategoryPage(
   slug: string,
   catalogParams: URLSearchParams,
   viewMode: ViewMode,
-  opts: CatalogFetchOptions = {},
+  opts: CatalogFetchOptions & { store: string },
 ) {
   const { categories, category } = await findCategory(slug, opts);
   if (!category) notFound();
 
-  const queryClient = createServerQueryClient();
+  const queryClient = createServerQueryClient(opts.store);
   queryClient.setQueryData(['categories'], categories);
 
   // Фильтры категории нужны прямо здесь: без них не разобрать атрибутные
@@ -111,7 +112,7 @@ export async function renderCategoryPage(
     }
   }
 
-  const crumbs = buildBreadcrumbJsonLd([
+  const crumbs = buildBreadcrumbJsonLd(getSite(opts.store), [
     { name: 'Главная', path: '/' },
     { name: 'Каталог', path: '/catalog' },
     ...buildCategoryPath(categories, category.id).map((c) => ({

@@ -1,5 +1,6 @@
 'use client';
 
+import { StoreSelect, StoreName, useStores } from '@/admin/components/StoreSelect';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
@@ -33,10 +34,11 @@ const QUERY_KEY = ['admin-categories'];
 interface FormState {
   name: string;
   slug: string;
+  storeId: string;
   parentCategoryId: string;
 }
 
-const EMPTY_FORM: FormState = { name: '', slug: '', parentCategoryId: '' };
+const EMPTY_FORM: FormState = { storeId: '1', name: '', slug: '', parentCategoryId: '' };
 
 export function CategoriesPage() {
   const { items, isLoading, isError, refetch, createMutation, updateMutation, deleteMutation } =
@@ -60,6 +62,8 @@ export function CategoriesPage() {
     (ids) => reorderMutation.mutate(ids),
   );
 
+  const stores = useStores();
+  const [storeFilter, setStoreFilter] = useState('');
   const [editing, setEditing] = useState<CategoryResponse | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
@@ -68,13 +72,14 @@ export function CategoriesPage() {
 
   function openCreate() {
     setEditing(null);
-    setForm(EMPTY_FORM);
+    setForm({ ...EMPTY_FORM, storeId: storeFilter || EMPTY_FORM.storeId });
     setModalOpen(true);
   }
 
   function openEdit(category: CategoryResponse) {
     setEditing(category);
     setForm({
+      storeId: String(category.storeId),
       name: category.name,
       slug: category.slug,
       parentCategoryId: category.parentCategoryId?.toString() ?? '',
@@ -85,6 +90,7 @@ export function CategoriesPage() {
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     const body: CategoryRequest = {
+      storeId: Number(form.storeId),
       name: form.name,
       slug: form.slug,
       parentCategoryId: form.parentCategoryId ? Number(form.parentCategoryId) : null,
@@ -107,6 +113,7 @@ export function CategoriesPage() {
     <div className="admin-page">
       <div className="admin-page__header">
         <h1>Категории</h1>
+        <StoreSelect filter value={storeFilter} onChange={setStoreFilter} />
         <Button size="sm" onClick={openCreate}>
           <PlusIcon width={16} height={16} />
           Добавить категорию
@@ -123,7 +130,7 @@ export function CategoriesPage() {
               <col className="categories-page__col--id" />
               <col className="categories-page__col--photo" />
               <col className="categories-page__col--name" />
-              <col className="categories-page__col--slug" />
+              <col className="categories-page__col--store" />
               <col className="categories-page__col--parent" />
               <col className="categories-page__col--actions" />
             </colgroup>
@@ -133,13 +140,13 @@ export function CategoriesPage() {
                 <th>ID</th>
                 <th>Фото</th>
                 <th>Название</th>
-                <th>Slug</th>
+                <th>Магазин</th>
                 <th>Родительская категория</th>
                 <th />
               </tr>
             </thead>
             <tbody>
-              {list.map((category) => (
+              {list.filter((c) => !storeFilter || String(c.storeId) === storeFilter).map((category) => (
                 <tr key={category.id} {...itemProps(category.id)}>
                   <td className="drag-handle" {...handleProps(category.id)}>
                     <DragHandleIcon width={16} height={16} />
@@ -158,7 +165,7 @@ export function CategoriesPage() {
                     )}
                   </td>
                   <td>{category.name}</td>
-                  <td className="mono-num">{category.slug}</td>
+                  <td><StoreName id={category.storeId} /></td>
                   <td>{list.find((c) => c.id === category.parentCategoryId)?.name ?? '—'}</td>
                   <td>
                     <div className="admin-table__actions">
@@ -219,6 +226,31 @@ export function CategoriesPage() {
         }
       >
         <form className="admin-form" onSubmit={handleSubmit} id="category-form">
+          <div className="admin-form-field">
+            <label htmlFor="cat-parent">Родительская категория</label>
+            <Select
+              id="cat-parent"
+              options={[
+                { value: '', label: 'Нет (корневая категория)' },
+                ...(items ?? [])
+                  .filter((c) => !editing || (c.id !== editing.id && c.storeId === editing.storeId))
+                  .map((c) => ({
+                    value: String(c.id),
+                    label: [c.name, stores.find((store) => store.id === c.storeId)?.name].filter(Boolean).join(' — '),
+                  })),
+              ]}
+              value={form.parentCategoryId}
+              onChange={(parentCategoryId) => {
+                const parent = items?.find((category) => String(category.id) === parentCategoryId);
+                setForm((f) => ({ ...f, parentCategoryId, storeId: parent ? String(parent.storeId) : f.storeId }));
+              }}
+              portal
+              searchable
+              searchPlaceholder="Поиск категории"
+            />
+          </div>
+          <StoreSelect value={form.storeId} disabled={Boolean(editing || form.parentCategoryId)}
+            onChange={(storeId) => setForm({ ...form, storeId })} />
           {formError(activeMutation.error) && (
             <div className="admin-banner-error">{formError(activeMutation.error)}</div>
           )}
@@ -242,21 +274,6 @@ export function CategoriesPage() {
             onChange={(slug) => setForm((f) => ({ ...f, slug }))}
             error={fieldError(activeMutation.error, 'slug')}
           />
-          <div className="admin-form-field">
-            <label htmlFor="cat-parent">Родительская категория</label>
-            <Select
-              id="cat-parent"
-              options={[
-                { value: '', label: 'Нет (корневая категория)' },
-                ...(items?.filter((c) => c.id !== editing?.id).map((c) => ({ value: String(c.id), label: c.name })) ?? []),
-              ]}
-              value={form.parentCategoryId}
-              onChange={(value) => setForm((f) => ({ ...f, parentCategoryId: value }))}
-              portal
-              searchable
-              searchPlaceholder="Поиск категории"
-            />
-          </div>
         </form>
       </Modal>
 

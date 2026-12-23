@@ -1,5 +1,6 @@
 'use client';
 
+import { StoreName } from '@/admin/components/StoreSelect';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useRouteParams } from '@/hooks/useRouteParams';
@@ -145,6 +146,8 @@ export function OrderDetails({ orderId, onClose }: { orderId: number; onClose?: 
               <div>
                 <dt>Создан</dt>
                 <dd className="mono-num">{formatOrderCreatedAt(order.createdAt, 'short')}</dd>
+                <dt>Магазин</dt>
+                <dd><StoreName id={order.storeId} /></dd>
               </div>
             </dl>
           </section>

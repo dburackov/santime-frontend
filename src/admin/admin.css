@@ -11,6 +11,10 @@
   margin-bottom: var(--space-6);
 }
 
+.admin-page__header > .admin-form-field:has(#store-filter) {
+  margin-inline-end: auto;
+}
+
 .admin-page__header h1 {
   font-size: var(--text-xl);
 }

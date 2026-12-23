@@ -181,6 +181,7 @@ export interface CategoryImageResponse {
 }
 
 export interface CategoryResponse {
+  storeId: number;
   id: number;
   name: string;
   slug: string;
@@ -200,6 +201,7 @@ export interface CategoryProductCountResponse {
 }
 
 export interface CategoryRequest {
+  storeId: number;
   name: string;
   slug: string;
   parentCategoryId: number | null;
@@ -529,6 +531,7 @@ export interface AdminOrderUpdateRequest {
 }
 
 export interface OrderResponse {
+  storeId: number;
   id: number;
   status: OrderStatus;
   firstName: string;
@@ -556,6 +559,7 @@ export interface OrderResponse {
 // ---- Промокоды ----
 
 export interface PromoCodeRequest {
+  storeId: number;
   code: string;
   description?: string | null;
   discountValue: number;
@@ -578,6 +582,7 @@ export interface PromoCodeRequest {
 }
 
 export interface PromoCodeResponse {
+  storeId: number;
   id: number;
   code: string;
   description: string | null;
@@ -638,6 +643,7 @@ export interface PromoCodeBannerResponse {
 }
 
 export interface BestsellerResponse {
+  storeId: number;
   id: number;
   productVariantId: number;
   sortOrder: number;
@@ -658,4 +664,11 @@ export interface PriceImportResponse {
   activated: number;
   deactivated: number;
   stockUpdated: number;
+}
+
+export interface StoreResponse {
+  id: number;
+  name: string;
+  code: string;
+  domain: string;
 }

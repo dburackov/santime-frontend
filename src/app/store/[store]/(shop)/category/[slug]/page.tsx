@@ -5,17 +5,17 @@ import { getCategoryMetadata, renderCategoryPage, toURLSearchParams, type Search
 export const dynamic = 'force-dynamic';
 
 type PageProps = {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ store: string; slug: string }>;
   searchParams: Promise<SearchParams>;
 };
 
 export async function generateMetadata({ params, searchParams }: PageProps) {
-  const { slug } = await params;
-  return getCategoryMetadata(slug, toURLSearchParams(await searchParams));
+  const { store, slug } = await params;
+  return getCategoryMetadata(slug, toURLSearchParams(await searchParams), { store });
 }
 
 export default async function Page({ params, searchParams }: PageProps) {
-  const { slug } = await params;
+  const { store, slug } = await params;
   const viewMode = parseViewMode((await cookies()).get(VIEW_MODE_COOKIE)?.value);
-  return renderCategoryPage(slug, toURLSearchParams(await searchParams), viewMode);
+  return renderCategoryPage(slug, toURLSearchParams(await searchParams), viewMode, { store });
 }

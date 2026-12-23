@@ -26,6 +26,7 @@ export class ApiError extends Error {
 }
 
 export interface RequestOptions {
+  store?: string;
   signal?: AbortSignal;
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
@@ -52,8 +53,9 @@ function buildUrl(path: string, searchParams?: RequestOptions['searchParams']): 
   return url.toString();
 }
 
-function buildHeaders(hasJsonBody: boolean): HeadersInit | undefined {
+function buildHeaders(hasJsonBody: boolean, store?: string): HeadersInit | undefined {
   const headers: Record<string, string> = {};
+  if (IS_SERVER && store) headers['X-Store-Code'] = store;
   if (hasJsonBody) headers['Content-Type'] = 'application/json';
   const token = getAccessToken();
   if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -68,7 +70,7 @@ async function doFetch(path: string, options: RequestOptions): Promise<Response>
     method: options.method ?? 'GET',
     signal: options.signal,
     // для FormData браузер сам проставит Content-Type с корректным boundary
-    headers: buildHeaders(Boolean(options.body) && !isFormData),
+    headers: buildHeaders(Boolean(options.body) && !isFormData, options.store),
     body: isFormData ? (options.body as FormData) : options.body ? JSON.stringify(options.body) : undefined,
     // refresh token уходит только через HttpOnly cookie (ADMIN-AUTH-SPEC.md §4) —
     // credentials нужны, даже если фронт и бэк на одном origin

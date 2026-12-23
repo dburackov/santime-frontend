@@ -1,4 +1,4 @@
-import { SITE_URL } from '@/config/siteInfo';
+import type { Site } from '@/config/siteInfo';
 import { formatPriceMachine } from '@/utils/price';
 import { buildCategoryPath } from '@/utils/categoryTree';
 import type { CategoryResponse, VariantDetailResponse } from '@/api/types';
@@ -6,8 +6,8 @@ import type { CategoryResponse, VariantDetailResponse } from '@/api/types';
 type JsonLd = Record<string, unknown>;
 
 /** schema.org/Product для карточки товара. */
-export function buildProductJsonLd(variant: VariantDetailResponse, description: string): JsonLd {
-  const url = `${SITE_URL}/product/${variant.variantSlug}`;
+export function buildProductJsonLd(site: Site, variant: VariantDetailResponse, description: string): JsonLd {
+  const url = `${site.url}/product/${variant.variantSlug}`;
   // Первое изображение — главное: бэкенд отдаёт сначала фото варианта, затем
   // общие фото товара. zoom — готовый вариант 1200px.
   const heroZoom = variant.images?.[0]?.zoom;
@@ -20,7 +20,7 @@ export function buildProductJsonLd(variant: VariantDetailResponse, description: 
     description,
     sku: variant.sku,
     url,
-    ...(heroZoom ? { image: [heroZoom] } : {}),
+    ...(heroZoom ? { image: [new URL(heroZoom, site.url).href] } : {}),
     ...(variant.brandName ? { brand: { '@type': 'Brand', name: variant.brandName } } : {}),
     offers: {
       '@type': 'Offer',
@@ -40,7 +40,7 @@ export interface Crumb {
   path: string;
 }
 
-export function buildBreadcrumbJsonLd(crumbs: Crumb[]): JsonLd {
+export function buildBreadcrumbJsonLd(site: Site, crumbs: Crumb[]): JsonLd {
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -48,7 +48,7 @@ export function buildBreadcrumbJsonLd(crumbs: Crumb[]): JsonLd {
       '@type': 'ListItem',
       position: index + 1,
       name: crumb.name,
-      item: `${SITE_URL}${crumb.path}`,
+      item: `${site.url}${crumb.path}`,
     })),
   };
 }

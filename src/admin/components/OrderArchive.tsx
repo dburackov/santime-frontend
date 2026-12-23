@@ -1,5 +1,6 @@
 'use client';
 
+import { StoreName } from '@/admin/components/StoreSelect';
 import Link from 'next/link';
 import type { ListOrdersParams } from '@/api/admin';
 import { useAdminOrderList } from '@/queries/adminOrders';
@@ -12,7 +13,7 @@ import { deliveryMethodLabel, formatOrderCreatedAt, orderStatusLabel } from '@/u
 
 interface OrderArchiveProps {
   enabled: boolean;
-  filters: Pick<ListOrdersParams, 'status' | 'search' | 'paymentMethod' | 'deliveryMethod'> & {
+  filters: Pick<ListOrdersParams, 'storeId' | 'status' | 'search' | 'paymentMethod' | 'deliveryMethod'> & {
     from: string;
     to: string;
     page: number;
@@ -51,7 +52,7 @@ export function OrderArchive({ enabled, filters, onPageChange, orderHref }: Orde
               <tbody>
                 {data.content.map((order) => (
                   <tr key={order.id} className="orders-page__archive-row" onClick={followOrderLink}>
-                    <td><Link className="admin-table__link-btn" href={orderHref(order.id)} prefetch={false} scroll={false}>№{order.id}</Link></td>
+                    <td><Link className="admin-table__link-btn" href={orderHref(order.id)} prefetch={false} scroll={false}>№{order.id}</Link> <StoreName id={order.storeId} /></td>
                     <td>{order.firstName} {order.lastName}</td>
                     <td><span className="orders-page__archive-status" data-status={order.status}>{orderStatusLabel(order.status)}</span></td>
                     <td>{deliveryMethodLabel(order.deliveryMethod)}</td>

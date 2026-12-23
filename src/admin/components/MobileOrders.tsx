@@ -4,6 +4,7 @@ import { useAdminOrderList } from '@/queries/adminOrders';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Pagination } from '@/components/ui/Pagination';
 import { ORDER_STATUSES } from '@/utils/orderLabels';
+import { StoreSelect } from './StoreSelect';
 import { OrderCard } from './OrderCard';
 import { useOrderClock } from './useOrderClock';
 
@@ -14,9 +15,10 @@ export function MobileOrders({ enabled }: { enabled: boolean }) {
   const query = useSearchParams()?.toString();
   const searchParams = new URLSearchParams(query);
   const status = ORDER_STATUSES.find(({ value }) => value === searchParams.get('status'))?.value ?? 'NEW';
+  const storeId = Number(searchParams.get('storeId')) || undefined;
   const pageParam = Number(searchParams.get('page'));
   const page = Number.isSafeInteger(pageParam) && pageParam > 0 ? pageParam - 1 : 0;
-  const { data, isLoading, isError, refetch } = useAdminOrderList({ status, page }, enabled);
+  const { data, isLoading, isError, refetch } = useAdminOrderList({ status, page, storeId }, enabled);
 
   function commit(next: URLSearchParams) {
     const qs = next.toString();
@@ -39,6 +41,13 @@ export function MobileOrders({ enabled }: { enabled: boolean }) {
 
   return (
     <div className="orders-page__mobile">
+      <StoreSelect id="mobile-store-filter" filter value={storeId?.toString() ?? ''} onChange={(value) => {
+        const params = new URLSearchParams(query);
+        if (value) params.set('storeId', value);
+        else params.delete('storeId');
+        params.delete('page');
+        commit(params);
+      }} />
       <div className="orders-page__statuses" role="tablist" aria-label="Статус заказа">
         {ORDER_STATUSES.map((option) => (
           <button

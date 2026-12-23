@@ -1,4 +1,3 @@
-import { SITE_NAME } from '@/config/siteInfo';
 import { formatPrice } from '@/utils/price';
 import type { CategoryResponse, VariantDetailResponse } from '@/api/types';
 
@@ -41,11 +40,11 @@ export function resolveProductMeta(variant: VariantDetailResponse): ResolvedMeta
   return { title, description: truncate(description, META_DESCRIPTION_LIMIT) };
 }
 
-export function resolveCategoryMeta(category: CategoryResponse): ResolvedMeta {
+export function resolveCategoryMeta(category: CategoryResponse, siteName: string): ResolvedMeta {
   // Двоеточие, а не тире: тире уже добавляет шаблон заголовка из app/layout.tsx,
   // и два подряд читались бы плохо.
   const title = `${category.name}: каталог и цены`;
-  const description = `Купить ${category.name.toLowerCase()} в интернет-магазине ${SITE_NAME}. Широкий выбор, гарантия, доставка по Беларуси.`;
+  const description = `Купить ${category.name.toLowerCase()} в интернет-магазине ${siteName}. Широкий выбор, гарантия, доставка по Беларуси.`;
 
   return { title, description: truncate(description, META_DESCRIPTION_LIMIT) };
 }

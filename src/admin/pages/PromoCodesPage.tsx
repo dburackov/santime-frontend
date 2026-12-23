@@ -1,5 +1,6 @@
 'use client';
 
+import { StoreSelect, StoreName } from '@/admin/components/StoreSelect';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -35,6 +36,7 @@ const QUERY_KEY = ['admin-promo-codes'];
 const PRODUCTS_PAGE_SIZE = 200;
 
 interface FormState {
+  storeId: string;
   code: string;
   description: string;
   discountValue: string;
@@ -49,6 +51,7 @@ interface FormState {
 }
 
 const EMPTY_FORM: FormState = {
+  storeId: '1',
   code: '',
   description: '',
   discountValue: '',
@@ -120,9 +123,10 @@ export function PromoCodesPage() {
 
   const { data: categories } = useQuery({ queryKey: ['admin-categories'], queryFn: () => listCategories() });
   const { data: brands } = useQuery({ queryKey: ['admin-brands'], queryFn: listBrands });
+  const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const { data: productsPage } = useQuery({
-    queryKey: ['admin-products-all'],
-    queryFn: () => listProductGroups({ size: PRODUCTS_PAGE_SIZE }),
+    queryKey: ['admin-products-all', form.storeId],
+    queryFn: () => listProductGroups({ storeId: Number(form.storeId), size: PRODUCTS_PAGE_SIZE }),
   });
 
   const products = productsPage
@@ -134,7 +138,6 @@ export function PromoCodesPage() {
 
   const [editing, setEditing] = useState<PromoCodeResponse | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [clientError, setClientError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PromoCodeResponse | null>(null);
 
@@ -156,6 +159,7 @@ export function PromoCodesPage() {
       validUntil: toInputValue(promo.validUntil),
       active: promo.active,
       publicVisible: promo.publicVisible,
+      storeId: String(promo.storeId),
       categoryIds: promo.categoryIds.map(String),
       brandIds: promo.brandIds.map(String),
       productIds: promo.productIds.map(String),
@@ -179,6 +183,7 @@ export function PromoCodesPage() {
     setClientError(null);
 
     const body: PromoCodeRequest = {
+      storeId: Number(form.storeId),
       code: form.code.trim(),
       description: form.description || null,
       discountValue,
@@ -253,7 +258,7 @@ export function PromoCodesPage() {
                     {promo.minOrderAmount === null ? '—' : <Price value={promo.minOrderAmount} size="sm" />}
                   </td>
                   <td className="mono-num">{formatPeriod(promo)}</td>
-                  <td>{formatScope(promo)}</td>
+                  <td><StoreName id={promo.storeId} /> {formatScope(promo)}</td>
                   <td>
                     <span
                       className={`admin-status-dot ${promo.active ? 'admin-status-dot--active' : 'admin-status-dot--inactive'}`}
@@ -315,6 +320,7 @@ export function PromoCodesPage() {
         }
       >
         <form className="admin-form" onSubmit={handleSubmit}>
+          <StoreSelect value={form.storeId} onChange={(storeId) => setForm({ ...form, storeId, categoryIds: [], productIds: [] })} />
           {bannerError && <div className="admin-banner-error">{bannerError}</div>}
 
           <div className="admin-form-field">
@@ -417,7 +423,7 @@ export function PromoCodesPage() {
               <label htmlFor="promo-categories">Категории</label>
               <SearchableSelect
                 id="promo-categories"
-                options={categories?.map((c) => ({ value: String(c.id), label: c.name })) ?? []}
+                options={categories?.filter((c) => String(c.storeId) === form.storeId).map((c) => ({ value: String(c.id), label: c.name })) ?? []}
                 selected={form.categoryIds}
                 onChange={(values) => setForm((f) => ({ ...f, categoryIds: values }))}
                 multiple

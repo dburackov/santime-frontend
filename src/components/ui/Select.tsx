@@ -10,6 +10,7 @@ interface SelectProps {
   onChange: (value: string) => void;
   /** Текст на кнопке, пока значение не соответствует ни одному из options. */
   placeholder?: string;
+  disabled?: boolean;
   ariaLabel?: string;
   id?: string;
   /** Открывать панель в портале — см. SearchableSelect. Используется в модалках админки. */
@@ -26,6 +27,7 @@ export function Select({
   value,
   onChange,
   placeholder = '',
+  disabled,
   ariaLabel,
   id,
   portal,
@@ -39,6 +41,7 @@ export function Select({
     <SearchableSelect
       id={id}
       options={options}
+      disabled={disabled}
       selected={[value]}
       onChange={(values) => {
         if (values[0] !== undefined) onChange(values[0]);

@@ -29,10 +29,11 @@ type DropZone = Pick<HTMLAttributes<HTMLElement>, 'onDragOver' | 'onDragLeave' |
   'data-drop-target'?: '';
 };
 
-function OrdersColumn({ status, label, enabled, deliveryMethod, paymentMethod, search, drag, dropZone, orderHref, now }: {
+function OrdersColumn({ status, label, enabled, storeId, deliveryMethod, paymentMethod, search, drag, dropZone, orderHref, now }: {
   enabled: boolean;
   status: OrderStatus;
   label: string;
+  storeId?: number;
   deliveryMethod: string;
   paymentMethod: string;
   search: string;
@@ -42,7 +43,7 @@ function OrdersColumn({ status, label, enabled, deliveryMethod, paymentMethod, s
   now: number;
 }) {
   const { data, isPending, isError, isFetching, isFetchingNextPage, isFetchNextPageError, hasNextPage, fetchNextPage, refetch } =
-    useAdminOrderColumn({ status, deliveryMethod, paymentMethod, search }, enabled);
+    useAdminOrderColumn({ status, storeId, deliveryMethod, paymentMethod, search }, enabled);
   const orders = useMemo(() => {
     const byId = new Map<number, OrderResponse>();
     for (const page of data?.pages ?? []) {
@@ -85,8 +86,9 @@ function OrdersColumn({ status, label, enabled, deliveryMethod, paymentMethod, s
   );
 }
 
-export function OrdersBoard({ enabled, deliveryMethod, paymentMethod, search, orderHref }: {
+export function OrdersBoard({ enabled, storeId, deliveryMethod, paymentMethod, search, orderHref }: {
   enabled: boolean;
+  storeId?: number;
   deliveryMethod: string;
   paymentMethod: string;
   search: string;
@@ -169,7 +171,7 @@ export function OrdersBoard({ enabled, deliveryMethod, paymentMethod, search, or
             status={value}
             label={label}
             enabled={enabled}
-            deliveryMethod={deliveryMethod}
+            storeId={storeId} deliveryMethod={deliveryMethod}
             paymentMethod={paymentMethod}
             search={search}
             orderHref={orderHref}

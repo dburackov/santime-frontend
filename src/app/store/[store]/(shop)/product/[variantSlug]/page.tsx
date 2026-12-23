@@ -7,7 +7,7 @@ import { createServerQueryClient } from '@/app/query-client';
 import { similarProductsQueryKey } from '@/queries/similarProductsQueryKey';
 import { buildBreadcrumbJsonLd, buildProductCrumbs, buildProductJsonLd } from '@/utils/productJsonLd';
 import { resolveProductMeta } from '@/utils/seo';
-import { OG_IMAGE, SITE_NAME } from '@/config/siteInfo';
+import { getSite } from '@/config/siteInfo';
 import { ProductPage } from '@/views/ProductPage';
 import type { VariantDetailResponse } from '@/api/types';
 
@@ -33,9 +33,9 @@ export function generateStaticParams() {
  * миграции. В заказ цена не передаётся вовсе (её проставляет OrderService),
  * поэтому устаревшее значение здесь не может обернуться неверной суммой.
  */
-async function loadVariant(variantSlug: string): Promise<VariantDetailResponse | null> {
+async function loadVariant(store: string, variantSlug: string): Promise<VariantDetailResponse | null> {
   try {
-    return await getProductBySlug(variantSlug, { revalidate });
+    return await getProductBySlug(variantSlug, { store, revalidate });
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return null;
     throw err;
@@ -45,10 +45,11 @@ async function loadVariant(variantSlug: string): Promise<VariantDetailResponse |
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ variantSlug: string }>;
+  params: Promise<{ store: string; variantSlug: string }>;
 }): Promise<Metadata> {
-  const { variantSlug } = await params;
-  const variant = await loadVariant(variantSlug);
+  const { store, variantSlug } = await params;
+  const site = getSite(store);
+  const variant = await loadVariant(store, variantSlug);
   if (!variant) return { title: 'Товар не найден' };
 
   const { title, description } = resolveProductMeta(variant);
@@ -67,28 +68,29 @@ export async function generateMetadata({
       title,
       description,
       url: path,
-      siteName: SITE_NAME,
+      siteName: site.name,
       locale: 'ru_BY',
       // 'product' типизированный API Next не принимает, а для мессенджеров
       // достаточно title/description/image.
       type: 'website',
       // У товара без фото карточка не должна оставаться пустой — подставляем
       // общую картинку магазина.
-      images: [image ?? OG_IMAGE],
+      images: [image ?? site.image],
     },
-    twitter: { card: 'summary_large_image', title, description, images: [image ?? OG_IMAGE] },
+    twitter: { card: 'summary_large_image', title, description, images: [image ?? site.image] },
   };
 }
 
-export default async function Page({ params }: { params: Promise<{ variantSlug: string }> }) {
-  const { variantSlug } = await params;
+export default async function Page({ params }: { params: Promise<{ store: string; variantSlug: string }> }) {
+  const { store, variantSlug } = await params;
 
   // notFound() до любого <Suspense>: как только начался стриминг, статус уже
   // отправлен как 200 и заменить его на 404 нельзя.
-  const variant = await loadVariant(variantSlug);
+  const site = getSite(store);
+  const variant = await loadVariant(store, variantSlug);
   if (!variant) notFound();
 
-  const queryClient = createServerQueryClient();
+  const queryClient = createServerQueryClient(store);
   // Ключ обязан совпадать с useProductDetail, иначе клиент сходит за данными
   // заново, а в HTML уедет пустая страница вместо товара.
   queryClient.setQueryData(['product-detail', variantSlug], variant);
@@ -96,20 +98,20 @@ export default async function Page({ params }: { params: Promise<{ variantSlug: 
   const [categories] = await Promise.all([
     queryClient.fetchQuery({
       queryKey: ['categories'],
-      queryFn: () => getCategories({ revalidate }),
+      queryFn: () => getCategories({ store, revalidate }),
     }),
     // Похожие — внутренние ссылки, их краулер должен увидеть в HTML. prefetchQuery не
     // бросает: без блока страница всё равно отдаётся, клиент дозапросит его сам.
     queryClient.prefetchQuery({
       queryKey: similarProductsQueryKey(variantSlug),
-      queryFn: () => getSimilarProducts(variantSlug, { revalidate }),
+      queryFn: () => getSimilarProducts(variantSlug, { store, revalidate }),
     }),
   ]);
 
   const { description } = resolveProductMeta(variant);
   const jsonLd = [
-    buildProductJsonLd(variant, description),
-    buildBreadcrumbJsonLd(buildProductCrumbs(variant, categories)),
+    buildProductJsonLd(site, variant, description),
+    buildBreadcrumbJsonLd(site, buildProductCrumbs(variant, categories)),
   ];
 
   return (

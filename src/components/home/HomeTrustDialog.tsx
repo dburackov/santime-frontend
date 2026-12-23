@@ -1,3 +1,6 @@
+'use client';
+
+import { useSite } from '@/app/providers';
 import { useId } from 'react';
 import type { RefObject } from 'react';
 import Link from 'next/link';
@@ -11,6 +14,7 @@ interface HomeTrustDialogProps {
 }
 
 export function HomeTrustDialog({ kind, dialogRef }: HomeTrustDialogProps) {
+  const site = useSite();
   const titleId = useId();
   const warranty = kind === 'warranty';
   const Icon = warranty ? ShieldIcon : HeadsetIcon;
@@ -72,7 +76,7 @@ export function HomeTrustDialog({ kind, dialogRef }: HomeTrustDialogProps) {
         ) : (
           <>
             <p className="home-trust-dialog__lead">
-              Поможем подобрать сантехнику, уточнить характеристики товара и ответим на вопросы о заказе.
+              Поможем подобрать {site.code === 'detenok' ? 'велосипед' : 'сантехнику'}, уточнить характеристики товара и ответим на вопросы о заказе.
             </p>
             <div className="home-trust-dialog__contacts">
               <div className="home-trust-dialog__contact">

@@ -1,3 +1,4 @@
+import type { StoreProps } from '@/config/siteInfo';
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
@@ -23,16 +24,17 @@ type SearchParams = Record<string, string | string[] | undefined>;
 const DESCRIPTION = 'Поиск сантехники в каталоге Santime по названию и артикулу.';
 
 export async function generateMetadata({
-  searchParams,
-}: {
+  searchParams, params,
+}: StoreProps & {
   searchParams: Promise<SearchParams>;
 }): Promise<Metadata> {
+  const { store } = await params;
   const raw = (await searchParams)[SEARCH_TERM_PARAM];
   const term = normalizeSearchTerm(Array.isArray(raw) ? raw[0] : raw);
 
   return {
     title: term ? `Поиск «${term}»` : 'Поиск',
-    description: DESCRIPTION,
+    description: store === 'detenok' ? 'Поиск велосипедов в каталоге detenok.by.' : DESCRIPTION,
     // noindex безусловный, а не только под фильтрами, как на /discounts: любое состояние
     // страницы — тонкая выдача бесконечной мощности. Canonical и OG намеренно нет:
     // canonical на /search объявил бы ?q=смеситель и ?q=унитаз одним документом,
@@ -50,8 +52,9 @@ function toURLSearchParams(input: SearchParams): URLSearchParams {
   return params;
 }
 
-export default async function Page({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const queryClient = createServerQueryClient();
+export default async function Page({ searchParams, params: route }: StoreProps & { searchParams: Promise<SearchParams> }) {
+  const { store } = await route;
+  const queryClient = createServerQueryClient(store);
 
   const params = toURLSearchParams(await searchParams);
   const term = normalizeSearchTerm(params.get(SEARCH_TERM_PARAM));
@@ -65,11 +68,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
     await Promise.all([
       !hasInvalidCatalogRange(params, []) && queryClient.prefetchQuery({
         queryKey: ['catalog-products', query],
-        queryFn: () => getProducts(query),
+        queryFn: () => getProducts(query, { store }),
       }),
       queryClient.prefetchQuery({
         queryKey: searchFacetsQueryKey(term),
-        queryFn: () => getSearchFacets(term),
+        queryFn: () => getSearchFacets(term, { store }),
       }),
     ]);
   }

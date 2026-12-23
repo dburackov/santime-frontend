@@ -231,3 +231,68 @@
     --motion-slow: 0ms;
   }
 }
+
+:root[data-store='detenok'] {
+  --color-brand: #2894FF;
+  --color-toast-bg: var(--color-bar);
+  --color-toast-ink: #FFFFFF;
+  --color-toast-action: var(--color-gold-hover);
+  --color-danger: #D51B41;
+  --color-sale-badge: #E21643;
+  --color-success: #008451;
+  --color-ok-bg: #E1FFF1;
+  --color-ok-border: #44D79C;
+  --color-ok-ink: #007347;
+  --color-accent: #0866BF;
+  --color-accent-hover: #064E99;
+  --color-accent-2: #0766BC;
+  --color-bar: #0B3766;
+  --color-tint: #E8F3FF;
+  --color-bike-bg: #E8F3FF;
+  --color-bike-title: #0872D2;
+  --color-hero-1: #093665;
+  --color-hero-2: #075DAF;
+  --color-hero-3: #0870CE;
+  --color-hero-glow: rgb(40 148 255 / 55%);
+  --color-gold: #FF8A00;
+  --color-on-gold: #10233A;
+  --color-gold-hover: #FFA22F;
+  --color-gold-soft: #FFB553;
+  --color-gold-border: rgb(255 138 0 / 55%);
+  --color-gold-fill: rgb(255 138 0 / 14%);
+  --color-tint-gold: #FFF3E5;
+  --color-line-gold: #FFC681;
+  --color-home-promo-bg: var(--color-tint);
+  --color-home-promo-text: var(--color-bar);
+  --color-home-promo-line: var(--color-gold);
+  --color-promo-1: var(--color-tint-gold);
+  --color-promo-2: var(--color-surface);
+  --color-promo-ink: #924800;
+  --color-promo-ink-strong: #733700;
+  --color-promo-border: var(--color-gold);
+  --color-promo-hover: #FFE6CA;
+}
+
+:root[data-store='detenok'][data-theme='dark'] {
+  --color-accent: #77BCFF;
+  --color-accent-hover: #99CFFF;
+  --color-accent-2: #77BCFF;
+  --color-bar: #091C32;
+  --color-tint: #142D47;
+  --color-bike-bg: #0C233A;
+  --color-danger: #FF6981;
+  --color-success: #32ECA3;
+  --color-ok-bg: #08372D;
+  --color-ok-border: #18BF83;
+  --color-ok-ink: #5AF5B4;
+  --color-bike-title: var(--color-brand);
+  --color-hero-1: #091C32;
+  --color-hero-2: #113555;
+  --color-hero-3: #0F4B85;
+  --color-tint-gold: #362311;
+  --color-line-gold: #864709;
+  --color-home-promo-text: #E8F3FF;
+  --color-promo-ink: var(--color-gold-soft);
+  --color-promo-ink-strong: #FFD6A6;
+  --color-promo-hover: #492C0C;
+}

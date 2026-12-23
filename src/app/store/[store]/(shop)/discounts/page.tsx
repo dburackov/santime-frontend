@@ -6,7 +6,7 @@ import { buildCatalogQuery, hasInvalidCatalogRange } from '@/hooks/catalogQuery'
 import { DISCOUNTS_PAGE_OPTIONS, DISCOUNTED_BRANDS_QUERY_KEY } from '@/queries/discountsQuery';
 import { createServerQueryClient } from '@/app/query-client';
 import { VIEW_MODE_COOKIE, parseViewMode } from '@/hooks/viewMode';
-import { OG_IMAGE, SITE_NAME } from '@/config/siteInfo';
+import { getSite, type StoreProps } from '@/config/siteInfo';
 import { DiscountsPage } from '@/views/DiscountsPage';
 
 export const dynamic = 'force-dynamic';
@@ -14,27 +14,29 @@ export const dynamic = 'force-dynamic';
 type SearchParams = Record<string, string | string[] | undefined>;
 
 const DESCRIPTION =
-  'Сантехника со скидкой в Santime: смесители, унитазы, ванны и радиаторы по сниженным ценам. Доставка по Минску и всей Беларуси.';
+  'Сантехника со скидкой в Santime: смесители для умывальника, душа, ванны, кухни; кухонные мойки по сниженным ценам. Доставка по Минску и всей Беларуси.';
 
 export async function generateMetadata({
-  searchParams,
-}: {
+  searchParams, params,
+}: StoreProps & {
   searchParams: Promise<SearchParams>;
 }): Promise<Metadata> {
+  const { store } = await params;
+  const site = getSite(store);
   const hasFilters = Object.keys(await searchParams).some((key) => key !== 'page');
 
   return {
-    title: 'Скидки на сантехнику',
-    description: DESCRIPTION,
+    title: store === 'detenok' ? 'Скидки на велосипеды' : 'Скидки на сантехнику',
+    description: store === 'detenok' ? 'Велосипеды со скидкой в detenok.by.' : DESCRIPTION,
     alternates: { canonical: '/discounts' },
     openGraph: {
-      title: 'Скидки на сантехнику',
-      description: DESCRIPTION,
+      title: store === 'detenok' ? 'Скидки на велосипеды' : 'Скидки на сантехнику',
+      description: store === 'detenok' ? 'Велосипеды со скидкой в detenok.by.' : DESCRIPTION,
       url: '/discounts',
-      siteName: SITE_NAME,
+      siteName: site.name,
       locale: 'ru_BY',
       type: 'website',
-      images: [OG_IMAGE],
+      images: [site.image],
     },
     ...(hasFilters ? { robots: { index: false, follow: true } } : {}),
   };
@@ -49,8 +51,9 @@ function toURLSearchParams(input: SearchParams): URLSearchParams {
   return params;
 }
 
-export default async function Page({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const queryClient = createServerQueryClient();
+export default async function Page({ searchParams, params: route }: StoreProps & { searchParams: Promise<SearchParams> }) {
+  const { store } = await route;
+  const queryClient = createServerQueryClient(store);
 
   const catalogParams = toURLSearchParams(await searchParams);
   const query = buildCatalogQuery(undefined, catalogParams, [], DISCOUNTS_PAGE_OPTIONS);
@@ -60,11 +63,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   await Promise.all([
     !hasInvalidCatalogRange(catalogParams, []) && queryClient.prefetchQuery({
       queryKey: ['catalog-products', query],
-      queryFn: () => getProducts(query),
+      queryFn: () => getProducts(query, { store }),
     }),
     queryClient.prefetchQuery({
       queryKey: DISCOUNTED_BRANDS_QUERY_KEY,
-      queryFn: () => getDiscountedBrands(),
+      queryFn: () => getDiscountedBrands({ store }),
     }),
   ]);
 

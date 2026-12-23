@@ -1,3 +1,4 @@
+import { StoreName } from '@/admin/components/StoreSelect';
 import Link from 'next/link';
 import type { DragEvent, MouseEvent } from 'react';
 import type { OrderResponse } from '@/api/types';
@@ -42,7 +43,7 @@ export function OrderCard({ order, now, board }: OrderCardProps) {
     >
       <div className="orders-page__card-heading">
         <Link href={board?.href ?? `/admin/orders/${order.id}`} scroll={board ? false : undefined}
-          prefetch={board ? false : undefined} draggable={board ? false : undefined}>Заказ №{order.id}</Link>
+          prefetch={board ? false : undefined} draggable={board ? false : undefined}>Заказ №{order.id}</Link> <StoreName id={order.storeId} />
         <Price value={order.totalPrice} size="sm" />
       </div>
       <div>{order.firstName} {order.lastName}</div>

@@ -1,13 +1,31 @@
-export const SITE_NAME = 'Santime';
+export const sites = {
+  santime: {
+    code: 'santime',
+    domain: 'santime.by',
+    name: 'Santime',
+    url: process.env.NEXT_PUBLIC_SITE_URL || (process.env.NODE_ENV === 'development' ? 'http://localhost:3000' : 'https://santime.by'),
+    title: 'Santime – интернет-магазин сантехники',
+    image: '/opengraph-image.png',
+    icon: '/favicon.svg',
+  },
+  detenok: {
+    code: 'detenok',
+    domain: 'detenok.by',
+    name: 'detenok.by',
+    url: 'https://detenok.by',
+    title: 'detenok.by – интернет-магазин велосипедов',
+    image: '/detenok.png',
+    icon: '/detenok.svg',
+  },
+} as const;
 
-/**
- * Публичный адрес витрины. Нужен абсолютным: на него опирается metadataBase,
- * а значит canonical, Open Graph и sitemap.xml — относительные адреса там
- * поисковики трактуют неоднозначно.
- */
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+export type Site = typeof sites[keyof typeof sites];
+export type StoreProps = { params: Promise<{ store: string }> };
 
-export const OG_IMAGE = '/opengraph-image.png';
+export function getSite(store: string) {
+  if (store === 'santime' || store === 'detenok') return sites[store];
+  throw new Error('Неизвестный магазин');
+}
 
 export const SITE_PHONES = [
   { display: '+375 (25) 787-87-87', href: 'tel:+375257878787' },

@@ -1,4 +1,5 @@
-import { SITE_NAME, SITE_PHONES, SITE_URL } from '@/config/siteInfo';
+import type { Site } from '@/config/siteInfo';
+import { SITE_PHONES } from '@/config/siteInfo';
 
 /**
  * schema.org/Organization для главной. Логотип — favicon.svg: растрового
@@ -8,13 +9,13 @@ import { SITE_NAME, SITE_PHONES, SITE_URL } from '@/config/siteInfo';
  * Без @context: сущность отдаётся внутри @graph, где контекст задан на верхнем
  * уровне (см. homeJsonLd).
  */
-export function buildOrganizationJsonLd(): Record<string, unknown> {
+export function buildOrganizationJsonLd(site: Site): Record<string, unknown> {
   return {
     '@type': 'Organization',
-    '@id': `${SITE_URL}/#organization`,
-    name: SITE_NAME,
-    url: SITE_URL,
-    logo: `${SITE_URL}/favicon.svg`,
+    '@id': `${site.url}/#organization`,
+    name: site.name,
+    url: site.url,
+    logo: `${site.url}${site.icon}`,
     telephone: SITE_PHONES.map((phone) => phone.display),
     address: {
       '@type': 'PostalAddress',

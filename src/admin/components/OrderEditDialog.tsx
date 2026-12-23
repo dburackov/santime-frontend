@@ -192,6 +192,7 @@ export function OrderEditDialog({ order, embedded, hidden, onClose, onDelete }: 
           )}
 
           <OrderItemsEditor
+            storeId={order.storeId}
             items={form.items}
             totals={quoteRequired ? undefined : totals}
             onChange={(items) => change('items', items)}

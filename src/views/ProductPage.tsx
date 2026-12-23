@@ -38,7 +38,7 @@ export function ProductPage() {
   const { variantSlug } = useRouteParams<{ variantSlug: string }>();
   const { data: variant, isLoading, isError, refetch } = useProductDetail(variantSlug);
 
-  // JSON-LD рендерит серверный компонент страницы (app/(shop)/product/[variantSlug]/page.tsx),
+  // JSON-LD рендерит серверный компонент страницы (app/store/[store]/(shop)/product/[variantSlug]/page.tsx),
   // см. buildProductJsonLd в @/utils/productJsonLd.
 
   if (isError) {

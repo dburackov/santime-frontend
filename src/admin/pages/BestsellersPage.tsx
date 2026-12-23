@@ -10,10 +10,13 @@ import {
   createBestseller,
   deleteBestseller,
   listBestsellers,
+  listProductGroups,
   reorderBestsellers,
 } from '@/api/admin';
 import type { BestsellerResponse } from '@/api/types';
-import { useProductSearch } from '@/queries/useProductSearch';
+import { StoreSelect, StoreName } from '@/admin/components/StoreSelect';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { isUsableSearchTerm, normalizeSearchTerm } from '@/hooks/catalogQuery';
 import { Modal } from '@/admin/components/Modal';
 import { ConfirmDialog } from '@/admin/components/ConfirmDialog';
 import { Button } from '@/components/ui/Button';
@@ -33,7 +36,22 @@ export function BestsellersPage() {
   const [search, setSearch] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<BestsellerResponse | null>(null);
 
-  const { results, isSearching, isQueryTooShort } = useProductSearch(search);
+  const [storeFilter, setStoreFilter] = useState('');
+  const term = normalizeSearchTerm(search);
+  const debounced = useDebouncedValue(term, 350);
+  const isQueryTooShort = term.length > 0 && !isUsableSearchTerm(term);
+  const searching = modalOpen && isUsableSearchTerm(term);
+  const { data, isFetching, isError: searchFailed } = useQuery({
+    queryKey: ['bestseller-search', storeFilter, debounced],
+    queryFn: () => listProductGroups({
+      storeId: Number(storeFilter) || undefined, search: debounced, size: 20, includeImages: false,
+    }),
+    enabled: searching && debounced === term,
+  });
+  const isSearching = searching && (isFetching || debounced !== term);
+  const results = searching && !isSearching
+    ? data?.content.flatMap((group) => group.variants.filter((variant) => variant.active)) ?? []
+    : [];
 
   function invalidate() {
     return queryClient.invalidateQueries({ queryKey: QUERY_KEY });
@@ -48,6 +66,7 @@ export function BestsellersPage() {
     (item) => item.id,
     (ids) => reorderMutation.mutate(ids),
   );
+  const visible = list.filter((item) => !storeFilter || String(item.storeId) === storeFilter);
   const alreadyAdded = new Set(list.map((item) => item.productVariantId));
 
   function add(variantId: number) {
@@ -61,6 +80,7 @@ export function BestsellersPage() {
     <div className="admin-page">
       <div className="admin-page__header">
         <h1>Хиты продаж</h1>
+        <StoreSelect filter value={storeFilter} onChange={setStoreFilter} />
         <Button size="sm" onClick={() => setModalOpen(true)}>
           <PlusIcon width={16} height={16} />
           Добавить товар
@@ -68,7 +88,7 @@ export function BestsellersPage() {
       </div>
 
       <p className="admin-hint">
-        На главную попадают первые 8 позиций. Товары снятых с публикации карточек в подборке не
+        На главную каждого магазина попадают первые 8 позиций его подборки. Товары снятых с публикации карточек в подборке не
         показываются, но и не удаляются отсюда.
       </p>
 
@@ -96,13 +116,13 @@ export function BestsellersPage() {
               </tr>
             </thead>
             <tbody>
-              {list.map((item, index) => (
+              {visible.map((item, index) => (
                 <tr key={item.id} {...itemProps(item.id)}>
                   <td className="drag-handle" {...handleProps(item.id)}>
                     <DragHandleIcon width={16} height={16} />
                   </td>
                   <td className="mono-num">{index + 1}</td>
-                  <td>{item.productName}</td>
+                  <td>{item.productName} — <StoreName id={item.storeId} /></td>
                   <td className="mono-num">{item.variantSku}</td>
                   <td className="mono-num">{formatPrice(item.price)}</td>
                   <td>
@@ -121,7 +141,7 @@ export function BestsellersPage() {
               ))}
             </tbody>
           </table>
-          {list.length === 0 && <div className="admin-empty">Подборка пуста — на главной блок не показывается.</div>}
+          {visible.length === 0 && <div className="admin-empty">Подборка пуста — на главной блок не показывается.</div>}
         </div>
       )}
 
@@ -136,6 +156,7 @@ export function BestsellersPage() {
         }
       >
         <div className="admin-form">
+          <StoreSelect filter id="bestseller-store-filter" value={storeFilter} onChange={setStoreFilter} />
           {formError(addMutation.error) && <div className="admin-banner-error">{formError(addMutation.error)}</div>}
 
           <div className="admin-form-field">
@@ -152,7 +173,8 @@ export function BestsellersPage() {
 
           {isQueryTooShort && <div className="admin-empty">Введите хотя бы 2 символа.</div>}
           {isSearching && <div className="admin-empty">Ищем…</div>}
-          {!isSearching && !isQueryTooShort && search.trim() && results.length === 0 && (
+          {searchFailed && searching && <ErrorState description="Не удалось загрузить товары." />}
+          {!searchFailed && !isSearching && !isQueryTooShort && search.trim() && results.length === 0 && (
             <div className="admin-empty">Ничего не найдено.</div>
           )}
 
@@ -166,16 +188,16 @@ export function BestsellersPage() {
                 </colgroup>
                 <tbody>
                   {results.map((variant) => (
-                    <tr key={variant.variantId}>
+                    <tr key={variant.id}>
                       <td>{variant.name}</td>
                       <td className="mono-num">{formatPrice(variant.price)}</td>
                       <td>
                         <Button
                           size="sm"
-                          onClick={() => add(variant.variantId)}
-                          disabled={alreadyAdded.has(variant.variantId) || addMutation.isPending}
+                          onClick={() => add(variant.id)}
+                          disabled={alreadyAdded.has(variant.id) || addMutation.isPending}
                         >
-                          {alreadyAdded.has(variant.variantId) ? 'Уже в подборке' : 'Добавить'}
+                          {alreadyAdded.has(variant.id) ? 'Уже в подборке' : 'Добавить'}
                         </Button>
                       </td>
                     </tr>

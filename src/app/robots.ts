@@ -1,7 +1,9 @@
 import type { MetadataRoute } from 'next';
-import { SITE_URL } from '@/config/siteInfo';
+import { headers } from 'next/headers';
+import { getSite } from '@/config/siteInfo';
 
-export default function robots(): MetadataRoute.Robots {
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const site = getSite((await headers()).get('X-Store-Code') ?? '');
   return {
     rules: {
       userAgent: '*',
@@ -28,6 +30,6 @@ export default function robots(): MetadataRoute.Robots {
         '/*?*',
       ],
     },
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    sitemap: `${site.url}/sitemap.xml`,
   };
 }

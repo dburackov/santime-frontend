@@ -1,4 +1,4 @@
-import { SITE_NAME, SITE_URL } from '@/config/siteInfo';
+import type { Site } from '@/config/siteInfo';
 import { buildOrganizationJsonLd } from './organizationJsonLd';
 
 /**
@@ -9,21 +9,21 @@ import { buildOrganizationJsonLd } from './organizationJsonLd';
  * /search?q= отдаётся под noindex и закрыта `Disallow: /*?*` в robots.ts, так что шаблон
  * рекламировал бы краулеру цель, которую ему же запрещено скачивать.
  */
-export function buildWebSiteJsonLd(): Record<string, unknown> {
+export function buildWebSiteJsonLd(site: Site): Record<string, unknown> {
   return {
     '@type': 'WebSite',
-    '@id': `${SITE_URL}/#website`,
-    name: SITE_NAME,
-    url: SITE_URL,
+    '@id': `${site.url}/#website`,
+    name: site.name,
+    url: site.url,
     inLanguage: 'ru-BY',
-    publisher: { '@id': `${SITE_URL}/#organization` },
+    publisher: { '@id': `${site.url}/#organization` },
   };
 }
 
 /** Обе сущности главной одним документом — @context задаётся здесь, на верхнем уровне. */
-export function buildHomeJsonLd(): Record<string, unknown> {
+export function buildHomeJsonLd(site: Site): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
-    '@graph': [buildOrganizationJsonLd(), buildWebSiteJsonLd()],
+    '@graph': [buildOrganizationJsonLd(site), buildWebSiteJsonLd(site)],
   };
 }

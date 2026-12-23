@@ -105,6 +105,10 @@
   background: color-mix(in srgb, var(--color-success) 85%, black);
 }
 
+:root[data-store='detenok'][data-theme='dark'] .product-buy-box__buy {
+  color: var(--color-on-gold);
+}
+
 .product-buy-box__jumps {
   display: flex;
   flex-direction: column;

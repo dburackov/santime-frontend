@@ -225,3 +225,50 @@
     font-size: 1.125rem;
   }
 }
+
+.bike-hero {
+  position: relative;
+  background: var(--color-bike-bg);
+}
+
+.bike-hero__media {
+  position: absolute;
+  inset: 0 0 0 40%;
+  background: radial-gradient(ellipse at 75% 30%, var(--color-brand), transparent 80%),
+    linear-gradient(130deg, var(--color-tint), var(--color-hero-2));
+  mask-image: linear-gradient(90deg, transparent, black 62%);
+}
+
+.bike-hero__inner {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: var(--space-5);
+  padding-block: clamp(var(--space-8), 6vw, var(--space-16));
+}
+
+.bike-hero__title {
+  color: var(--color-bike-title);
+  font-size: clamp(2rem, 4.4vw, 4rem);
+  line-height: 1.08;
+  max-width: 14ch;
+  text-wrap: balance;
+}
+
+.bike-hero__subtitle {
+  font-size: clamp(1rem, 1.5vw, 1.25rem);
+  max-width: 38ch;
+  text-wrap: balance;
+}
+
+@media (max-width: 767px) {
+  .bike-hero__inner {
+    padding-bottom: 38vw;
+  }
+
+  .bike-hero__media {
+    inset: auto 0 0;
+    height: 38vw;
+    mask-image: linear-gradient(transparent, black);
+  }
+}

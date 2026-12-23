@@ -1,5 +1,6 @@
 'use client';
 
+import { useSite } from '@/app/providers';
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -12,8 +13,9 @@ import { useCart } from '@/cart/useCart';
 import { NAV_LINKS, SITE_HOURS, SITE_PHONES } from '@/config/siteInfo';
 
 export function Header() {
+  const site = useSite();
   const { totalCount, pulseToken } = useCart();
-  const pathname = usePathname() ?? '';
+  const pathname = (usePathname() ?? '').replace(/^\/store\/[^/]+/, '') || '/';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [lastPathname, setLastPathname] = useState(pathname);
@@ -85,8 +87,7 @@ export function Header() {
               </button>
 
               <Link href="/" className="header__logo">
-                santime
-                <span className="logo-dot" aria-hidden="true" />
+                {site.code === 'detenok' ? site.name : <>santime<span className="logo-dot" aria-hidden="true" /></>}
               </Link>
 
               <nav className="header__nav" aria-label="Основная навигация">

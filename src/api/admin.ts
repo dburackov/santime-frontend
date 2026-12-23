@@ -209,6 +209,7 @@ export function deleteVariant(id: number): Promise<void> {
 // ---- Группа исполнений: только чтение и оси вариативности ----
 
 export interface ListProductGroupsParams {
+  storeId?: number;
   categoryId?: number;
   search?: string;
   page?: number;
@@ -223,6 +224,7 @@ export function listProductGroups(
 ): Promise<PageResponse<ProductGroupRowResponse>> {
   return apiRequest('/api/admin/product-groups', {
     searchParams: {
+      storeId: params.storeId,
       categoryId: params.categoryId,
       search: params.search,
       page: params.page,
@@ -332,6 +334,7 @@ export function reorderGroupImages(groupId: number, ids: number[]): Promise<void
 // ---- Заказы ----
 
 export interface ListOrdersParams {
+  storeId?: number;
   includeItems?: boolean;
   status?: OrderStatus;
   archive?: boolean;
@@ -428,4 +431,8 @@ export function previewExternalProduct(
   body: ExternalProductRequest,
 ): Promise<ExternalProductResponse> {
   return apiRequest('/api/admin/external-products/preview', { method: 'POST', body });
+}
+
+export function listStores() {
+  return apiRequest<import('./types').StoreResponse[]>('/api/admin/stores');
 }

@@ -33,20 +33,21 @@ export function getDraftOrderTotals(items: DraftOrderItem[], savedDiscount: numb
 }
 
 interface OrderItemsEditorProps {
+  storeId: number;
   items: DraftOrderItem[];
   totals?: ReturnType<typeof getDraftOrderTotals>;
   children: ReactNode;
   onChange: (items: DraftOrderItem[]) => void;
 }
 
-export function OrderItemsEditor({ items, totals, children, onChange }: OrderItemsEditorProps) {
+export function OrderItemsEditor({ storeId, items, totals, children, onChange }: OrderItemsEditorProps) {
   const [searchInput, setSearchInput] = useState('');
   const [page, setPage] = useState(0);
   const search = useDebouncedValue(searchInput.trim(), 300);
   const searching = search !== '' && search === searchInput.trim();
   const { data, isPending, isError, refetch } = useQuery({
-    queryKey: ['admin-order-item-catalog', search, page],
-    queryFn: () => listProductGroups({ search, page, size: 8, sort: 'id,desc' }),
+    queryKey: ['admin-order-item-catalog', storeId, search, page],
+    queryFn: () => listProductGroups({ storeId, search, page, size: 8, sort: 'id,desc' }),
     enabled: searching,
   });
   const variants = data?.content.flatMap((group) => group.variants) ?? [];

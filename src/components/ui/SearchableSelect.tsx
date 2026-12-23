@@ -29,6 +29,7 @@ interface SearchableSelectProps {
   clearLabel?: string;
   /** Пункт "не выбрано" в одиночном списке — скрыть, если значение всегда должно быть выбрано. */
   allowClear?: boolean;
+  disabled?: boolean;
   ariaLabel?: string;
   panelAction?: { label: string; onClick: () => void };
   id?: string;
@@ -49,6 +50,7 @@ export function SearchableSelect({
   showIndicator = true,
   clearLabel = placeholder,
   allowClear = true,
+  disabled,
   ariaLabel,
   panelAction,
   id,
@@ -259,6 +261,7 @@ export function SearchableSelect({
   return (
     <div className="searchable-select" ref={rootRef}>
       <button
+        disabled={disabled}
         ref={triggerRef}
         id={id}
         type="button"

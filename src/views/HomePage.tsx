@@ -1,5 +1,6 @@
 'use client';
 
+import { useSite } from '@/app/providers';
 import Link from 'next/link';
 import { useRef } from 'react';
 import './HomePage.css';
@@ -24,6 +25,7 @@ const TRUST_ITEMS = [
 ] as const;
 
 export function HomePage() {
+  const site = useSite();
   const warrantyDialog = useRef<HTMLDialogElement>(null);
   const supportDialog = useRef<HTMLDialogElement>(null);
   const { data: categories, isError, refetch } = useCategories();
@@ -43,37 +45,50 @@ export function HomePage() {
 
   return (
     <div>
-      <section className="hero">
-        <div className="container hero__content">
-          <div className="hero__intro">
-            <h1 className="hero__title">
-              Сантехника, которой можно <span className="hero__title-accent">доверять</span>
-            </h1>
-
-            <p className="hero__subtitle">
-              Интернет-магазин сантехники в Минске с доставкой по всей Беларуси.
-            </p>
-
-            <ul className="hero__benefits">
-              {['Широкий выбор', 'Отличные цены', 'Гарантия на каждый товар'].map((benefit) => (
-                <li key={benefit}>
-                  <CheckIcon width={16} height={16} aria-hidden="true" />
-                  {benefit}
-                </li>
-              ))}
-            </ul>
-
+      {site.code === 'detenok' ? (
+        <section className="bike-hero">
+          <div className="bike-hero__media" aria-hidden="true" />
+          <div className="container bike-hero__inner">
+            <h1 className="bike-hero__title">Велосипеды для всей семьи</h1>
+            <p className="bike-hero__subtitle">Детские, подростковые и взрослые модели</p>
             <Link href="/catalog" className="btn btn--gold btn--md hero__cta">
-              Смотреть каталог
-              <ArrowRightIcon width={16} height={16} />
+              Смотреть каталог <ArrowRightIcon width={18} height={18} />
             </Link>
           </div>
+        </section>
+      ) : (
+        <section className="hero">
+          <div className="container hero__content">
+            <div className="hero__intro">
+              <h1 className="hero__title">
+                Сантехника, которой можно <span className="hero__title-accent">доверять</span>
+              </h1>
 
-          <div className="hero__media">
-            <HeroKits />
+              <p className="hero__subtitle">
+                Интернет-магазин сантехники в Минске с доставкой по всей Беларуси.
+              </p>
+
+              <ul className="hero__benefits">
+                {['Широкий выбор', 'Отличные цены', 'Гарантия на каждый товар'].map((benefit) => (
+                  <li key={benefit}>
+                    <CheckIcon width={16} height={16} aria-hidden="true" />
+                    {benefit}
+                  </li>
+                ))}
+              </ul>
+
+              <Link href="/catalog" className="btn btn--gold btn--md hero__cta">
+                Смотреть каталог
+                <ArrowRightIcon width={16} height={16} />
+              </Link>
+            </div>
+
+            <div className="hero__media">
+              <HeroKits />
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <PromoSlider />
 
@@ -149,15 +164,21 @@ export function HomePage() {
         <div className="container home-about__inner">
           <div className="home-about__intro">
             <h2 className="home-section-head__title" id="about-title">О магазине</h2>
-            <p>
-              Santime — интернет-магазин сантехники в Минске. У нас широкий выбор смесителей,
-              кухонных моек и готовых комплектов для ванной. При подборе ассортимента мы уделяем
-              особое внимание качеству материалов и надёжности изделий. На каждый товар действует гарантия.
-            </p>
-            <p>
-              Подберём сантехнику с учётом ваших пожеланий и бюджета. Поможем сравнить модели,
-              сверить размеры и разобраться, что входит в комплект и что ещё понадобится для установки.
-            </p>
+            {site.code === 'detenok' ? (
+              <p>У нас можно подобрать велосипед для ребёнка, подростка или взрослого. Поможем сравнить модели и выбрать размер по росту.</p>
+            ) : (
+              <>
+                <p>
+                  Santime — интернет-магазин сантехники в Минске. У нас широкий выбор смесителей,
+                  кухонных моек и готовых комплектов для ванной. При подборе ассортимента мы уделяем
+                  особое внимание качеству материалов и надёжности изделий. На каждый товар действует гарантия.
+                </p>
+                <p>
+                  Подберём сантехнику с учётом ваших пожеланий и бюджета. Поможем сравнить модели,
+                  сверить размеры и разобраться, что входит в комплект и что ещё понадобится для установки.
+                </p>
+              </>
+            )}
           </div>
 
           <div className="home-trust">

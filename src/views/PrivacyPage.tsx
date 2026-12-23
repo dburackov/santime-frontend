@@ -1,3 +1,6 @@
+'use client';
+
+import { useSite } from '@/app/providers';
 import Link from 'next/link';
 import './InfoPage.css';
 import { SITE_EMAIL, SITE_LEGAL, SITE_PHONES } from '@/config/siteInfo';
@@ -5,12 +8,13 @@ import { SITE_EMAIL, SITE_LEGAL, SITE_PHONES } from '@/config/siteInfo';
 const REVISION_DATE = '27 октября 2026 г.';
 
 export function PrivacyPage() {
+  const site = useSite();
   return (
     <div className="container info-page">
       <h1 className="info-page__title">Политика обработки персональных данных</h1>
 
       <p className="info-page__lead">
-        Настоящая Политика описывает, какие персональные данные интернет-магазин santime.by получает от
+        Настоящая Политика описывает, какие персональные данные интернет-магазин {site.domain} получает от
         покупателей, зачем и на каком основании их обрабатывает, кому передаёт, сколько хранит и как покупатель
         может реализовать свои права. Политика составлена в соответствии с Законом Республики Беларусь от
         07.05.2021 № 99-З «О защите персональных данных».

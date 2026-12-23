@@ -1,17 +1,20 @@
+'use client';
+
+import { useSite } from '@/app/providers';
 import Link from 'next/link';
 import './Footer.css';
 import { SITE_EMAIL, SITE_HOURS, SITE_LEGAL, SITE_PHONES } from '@/config/siteInfo';
 
 export function Footer() {
+  const site = useSite();
   return (
     <footer className="footer">
       <div className="container footer__inner">
         <div className="footer__brand">
           <span className="footer__logo">
-            santime
-            <span className="logo-dot" aria-hidden="true" />
+            {site.code === 'detenok' ? site.name : <>santime<span className="logo-dot" aria-hidden="true" /></>}
           </span>
-          <p className="footer__text">2026 Santime. Интернет-магазин.</p>
+          <p className="footer__text">2026 {site.name}. Интернет-магазин.</p>
         </div>
 
         <div className="footer__phones">

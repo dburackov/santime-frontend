@@ -7,15 +7,15 @@ export function generateStaticParams() {
   return [];
 }
 
-type PageProps = { params: Promise<{ slug: string; view: string }> };
+type PageProps = { params: Promise<{ store: string; slug: string; view: string }> };
 
 export async function generateMetadata({ params }: PageProps) {
-  const { slug } = await params;
-  return getCategoryMetadata(slug, new URLSearchParams(), { revalidate });
+  const { store, slug } = await params;
+  return getCategoryMetadata(slug, new URLSearchParams(), { store, revalidate });
 }
 
 export default async function Page({ params }: PageProps) {
-  const { slug, view } = await params;
+  const { store, slug, view } = await params;
   if (view !== 'grid' && view !== 'list') notFound();
-  return renderCategoryPage(slug, new URLSearchParams(), view, { revalidate });
+  return renderCategoryPage(slug, new URLSearchParams(), view, { store, revalidate });
 }

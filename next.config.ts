@@ -6,6 +6,7 @@ const API_ORIGIN = process.env.API_BASE_URL || 'http://localhost:8080';
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  allowedDevOrigins: ['santime.localhost', 'detenok.localhost'],
 
   // standalone включается только под флагом, который выставляет Dockerfile: с ним
   // не работает `next start` ("next start does not work with output: standalone"),

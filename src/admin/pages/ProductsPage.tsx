@@ -1,5 +1,6 @@
 'use client';
 
+import { StoreSelect, useStores } from '@/admin/components/StoreSelect';
 import { Fragment, useEffect, useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
@@ -148,6 +149,8 @@ export function ProductsPage() {
 
   // Фильтры живут в URL, чтобы сохраняться после обновления страницы.
   const searchParams = new URLSearchParams(query);
+  const stores = useStores();
+  const storeFilter = searchParams.get('storeId') ?? '';
   const categoryFilter = searchParams.get('categoryId') ?? '';
   const search = searchParams.get('search') ?? '';
   const page = Math.max(0, Number(searchParams.get('page') ?? '1') - 1) || 0;
@@ -196,9 +199,10 @@ export function ProductsPage() {
     isError,
     refetch,
   } = useQuery({
-    queryKey: ['admin-product-groups', { categoryId: categoryFilter, search, page }],
+    queryKey: ['admin-product-groups', { storeFilter, categoryId: categoryFilter, search, page }],
     queryFn: () =>
       listProductGroups({
+        storeId: storeFilter ? Number(storeFilter) : undefined,
         categoryId: categoryFilter ? Number(categoryFilter) : undefined,
         search: search || undefined,
         page,
@@ -558,10 +562,11 @@ export function ProductsPage() {
 
   const brandNames = new Map(brands?.map((brand) => [brand.id, brand.name]));
   const countsByCategory = new Map(counts?.map(({ categoryId, count }) => [categoryId, count]));
-  const totalCount = counts?.reduce((total, { count }) => total + count, 0);
+  const visibleCategories = categories?.filter((c) => !storeFilter || String(c.storeId) === storeFilter);
+  const totalCount = counts?.filter(({ categoryId }) => visibleCategories?.some((c) => c.id === categoryId)).reduce((total, { count }) => total + count, 0);
   const categoryOptions = [
     { value: '', label: 'Все категории', count: totalCount },
-    ...(categories?.map((category) => ({
+    ...(visibleCategories?.map((category) => ({
       value: String(category.id),
       label: category.name,
       count: countsByCategory.get(category.id),
@@ -578,6 +583,7 @@ export function ProductsPage() {
         <div className="admin-page__header products-page__header">
           <h1>Товары</h1>
           <div className="products-page__filters">
+            <StoreSelect filter value={storeFilter} onChange={(storeId) => updateParams({ storeId, categoryId: '' })} />
             <div className="admin-form-field">
               <Select
                 id="product-category-filter"
@@ -909,7 +915,7 @@ export function ProductsPage() {
                     {mode.kind === 'create' ? (
                       <Select
                         id="product-category"
-                        options={categories?.map((c) => ({ value: String(c.id), label: c.name })) ?? []}
+                        options={categories?.map((c) => ({ value: String(c.id), label: c.name + ' — ' + (stores.find((store) => store.id === c.storeId)?.name ?? '') })) ?? []}
                         value={form.categoryId}
                         onChange={(value) => setForm((f) => ({ ...f, categoryId: value, attributes: {} }))}
                         placeholder="Выберите категорию"

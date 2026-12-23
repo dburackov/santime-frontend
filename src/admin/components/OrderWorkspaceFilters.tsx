@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { ARCHIVE_ORDER_STATUSES, DELIVERY_METHODS, PAYMENT_METHODS } from '@/utils/orderLabels';
 
+import { StoreSelect } from './StoreSelect';
+
 interface FilterValues {
+  storeId: string;
   search: string;
   delivery: string;
   payment: string;
@@ -63,6 +66,10 @@ export function OrderWorkspaceFilters({ archive, values, onSearchChange, onChang
 
   return (
     <aside className="orders-page__filters" aria-label="Фильтры заказов">
+      <div className="orders-page__filter">
+        <label htmlFor="store-filter">Магазин</label>
+        <StoreSelect filter value={values.storeId} onChange={(storeId) => onChange({ storeId })} />
+      </div>
       <div className="orders-page__filter">
         <label htmlFor="orders-search">Номер или телефон</label>
         <input id="orders-search" className="filter-text-input" type="search" maxLength={50} value={values.search}

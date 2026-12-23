@@ -1,3 +1,4 @@
+import type { StoreProps } from '@/config/siteInfo';
 import type { ReactNode } from 'react';
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import { Header } from '@/components/layout/Header';
@@ -12,13 +13,14 @@ import { getCategories } from '@/api/catalog';
 const CATEGORIES_REVALIDATE = 3600;
 
 /** Бывший StorefrontLayout из App.tsx: <Outlet/> заменён на children. */
-export default async function ShopLayout({ children }: { children: ReactNode }) {
+export default async function ShopLayout({ children, params }: StoreProps & { children: ReactNode }) {
+  const { store } = await params;
   // Категории нужны выпадающему меню в шапке на любой странице витрины, а не только
   // в каталоге. prefetchQuery не бросает: если API недоступен, меню догрузится на клиенте.
-  const queryClient = createServerQueryClient();
+  const queryClient = createServerQueryClient(store);
   await queryClient.prefetchQuery({
     queryKey: ['categories'],
-    queryFn: () => getCategories({ revalidate: CATEGORIES_REVALIDATE }),
+    queryFn: () => getCategories({ store, revalidate: CATEGORIES_REVALIDATE }),
   });
 
   return (

@@ -1,3 +1,6 @@
+'use client';
+
+import { useSite } from '@/app/providers';
 import Link from 'next/link';
 import './InfoPage.css';
 import { SITE_LEGAL, SITE_PHONES } from '@/config/siteInfo';
@@ -5,12 +8,13 @@ import { SITE_LEGAL, SITE_PHONES } from '@/config/siteInfo';
 const REVISION_DATE = '16 августа 2026 г.';
 
 export function TermsPage() {
+  const site = useSite();
   return (
     <div className="container info-page">
       <h1 className="info-page__title">Пользовательское соглашение</h1>
 
       <p className="info-page__lead">
-        Правила продажи товаров и условия предоставления услуг интернет-магазина santime.by. Документ является
+        Правила продажи товаров и условия предоставления услуг интернет-магазина {site.domain}. Документ является
         публичной офертой: оформляя заказ, Покупатель принимает изложенные ниже условия.
       </p>
       <p className="info-page__meta">Редакция от {REVISION_DATE}</p>
@@ -87,7 +91,7 @@ export function TermsPage() {
           </li>
           <li>
             <strong>Монтаж</strong> — магазин осуществляет только продажу товара. Курьер не производит
-            подключение, установку и демонтаж сантехники.
+            подключение, установку и демонтаж {site.code === 'detenok' ? 'товара' : 'сантехники'}.
           </li>
         </ul>
         <p className="info-page__note">

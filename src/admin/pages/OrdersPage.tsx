@@ -34,6 +34,7 @@ function orderWorkspaceHref(params: URLSearchParams, changes: Record<string, str
 
 function DesktopOrders({ enabled }: { enabled: boolean }) {
   const query = new URLSearchParams(useSearchParams()?.toString());
+  const storeId = Number(query.get('storeId')) || undefined;
   const archive = query.get('view') === 'archive';
   const deliveryMethod = DELIVERY_METHODS.find(({ value }) => value === query.get('delivery'))?.value ?? '';
   const paymentMethod = PAYMENT_METHODS.find(({ value }) => value === query.get('payment'))?.value ?? '';
@@ -70,7 +71,7 @@ function DesktopOrders({ enabled }: { enabled: boolean }) {
 
   function resetFilters() {
     setDraft(null);
-    const common = { search: '', delivery: '', payment: '', archivePage: '' };
+    const common = { storeId: '', search: '', delivery: '', payment: '', archivePage: '' };
     updateQuery(archive ? { ...common, archiveStatus: '', from: '', to: '' } : common);
   }
 
@@ -92,7 +93,7 @@ function DesktopOrders({ enabled }: { enabled: boolean }) {
         <OrderWorkspaceFilters
           archive={archive}
           values={{
-            search: searchInput, delivery: deliveryMethod, payment: paymentMethod, archiveStatus: archiveStatus ?? '',
+            storeId: storeId?.toString() ?? '', search: searchInput, delivery: deliveryMethod, payment: paymentMethod, archiveStatus: archiveStatus ?? '',
             from, to,
           }}
           onSearchChange={(value) => setDraft({ source: search, value })}
@@ -101,12 +102,12 @@ function DesktopOrders({ enabled }: { enabled: boolean }) {
         />
         <div className="orders-page__workspace-content">
           <div className="orders-page__active-view" hidden={archive}>
-            <OrdersBoard enabled={enabled && !archive} deliveryMethod={deliveryMethod}
+            <OrdersBoard storeId={storeId} enabled={enabled && !archive} deliveryMethod={deliveryMethod}
               paymentMethod={paymentMethod} search={search} orderHref={orderHref} />
           </div>
           {archive && (
             <OrderArchive enabled={enabled}
-              filters={{ status: archiveStatus, search, from, to, paymentMethod, deliveryMethod, page }}
+              filters={{ storeId, status: archiveStatus, search, from, to, paymentMethod, deliveryMethod, page }}
               onPageChange={(nextPage) => updateQuery({ archivePage: nextPage > 0 ? String(nextPage + 1) : '' })}
               orderHref={orderHref} />
           )}
